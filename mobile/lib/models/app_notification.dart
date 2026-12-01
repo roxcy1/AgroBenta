@@ -37,20 +37,25 @@ enum NotificationType {
     return NotificationType.unknown;
   }
 
-  /// The chip label, or `null` for [unknown] (hidden from filter chips).
+  /// The filter chip this type is listed under, or `null` for [unknown]
+  /// (listed only under "All").
+  ///
+  /// Mirrors the server's category mapping,
+  /// `IndexNotificationRequest::CATEGORY_TYPES`: the singular stored values
+  /// (`inquiry`, `listing`) belong to the plural chips, and verification
+  /// notifications belong to System.
   String? get chipLabel {
     switch (this) {
       case NotificationType.transactions:
-      case NotificationType.inquiry:
         return 'Transactions';
       case NotificationType.inquiries:
+      case NotificationType.inquiry:
         return 'Inquiries';
       case NotificationType.listings:
       case NotificationType.listing:
         return 'Listings';
       case NotificationType.verification:
       case NotificationType.sellerVerification:
-        return 'Verification';
       case NotificationType.system:
         return 'System';
       case NotificationType.unknown:

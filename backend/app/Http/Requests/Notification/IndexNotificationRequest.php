@@ -11,8 +11,9 @@ use Illuminate\Validation\Rule;
  * ## Why `type` is an enum-checked string
  *
  * The client's filter chips ("All", "Transactions", "Inquiries", ...) send a
- * single `type` value, and the value must be one of the four categories the
- * server actually stores. A free-form string would let a typo through and
+ * single `type` value, and the value must be one of the four public
+ * categories. Each category maps to the stored `data.type` values in
+ * `CATEGORY_TYPES`. A free-form string would let a typo through and
  * silently return an empty list, which reads as "you have no notifications"
  * rather than "your filter is wrong".
  *
@@ -32,6 +33,23 @@ class IndexNotificationRequest extends FormRequest
         'inquiries',
         'listings',
         'system',
+    ];
+
+    /**
+     * The stored `data.type` values each category matches.
+     *
+     * The category names are the public filter values; the stored values are
+     * what the notification classes write (`NewInquiry` writes `inquiry`,
+     * `ListingApproved` writes `listing`, ...). Both spellings are listed so
+     * historical rows stay filterable without rewriting them. `system` also
+     * matches rows with a missing or null type — the resource already
+     * displays those as `system`.
+     */
+    public const CATEGORY_TYPES = [
+        'transactions' => ['transactions'],
+        'inquiries' => ['inquiry', 'inquiries'],
+        'listings' => ['listing', 'listings'],
+        'system' => ['system', 'seller_verification'],
     ];
 
     public function authorize(): bool
