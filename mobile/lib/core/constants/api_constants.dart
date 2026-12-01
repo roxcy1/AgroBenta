@@ -527,7 +527,10 @@ abstract final class NotificationEndpoints {
   /// The four categories the client's filter chips send.
   ///
   /// Mirrors `IndexNotificationRequest::TYPES` on the backend. `All` is not
-  /// in the list — it is the absence of a `type` query parameter.
+  /// in the list — it is the absence of a `type` query parameter. These are
+  /// category names, not stored types: the server maps each to the stored
+  /// values it covers (`inquiries` → `inquiry`, `system` →
+  /// `seller_verification`, ...), see `IndexNotificationRequest::CATEGORY_TYPES`.
   static const List<String> filterTypes = <String>[
     'transactions',
     'inquiries',

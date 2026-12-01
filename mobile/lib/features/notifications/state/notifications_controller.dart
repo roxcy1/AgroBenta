@@ -52,6 +52,12 @@ class NotificationsController extends ChangeNotifier {
   bool _loadingMore = false;
   int _generation = 0;
 
+  /// Bumped only when [load] resets the list (a category switch, a refresh),
+  /// so a next page requested for the old list is dropped. Separate from
+  /// [_generation], which background refreshes also bump: a refresh merges
+  /// into the same list and must not discard a valid next page.
+  int _listGeneration = 0;
+
   /// Loads page 1, unless one is already in flight.
   ///
   /// A [filter] argument switches the active chip and reloads from page 1.
@@ -68,6 +74,7 @@ class NotificationsController extends ChangeNotifier {
 
     final String? nextFilter = changeFilter ? filter : _state.activeFilter;
     final int generation = ++_generation;
+    _listGeneration++;
 
     _set(
       _state.copyWith(
@@ -193,6 +200,10 @@ class NotificationsController extends ChangeNotifier {
     }
 
     _loadingMore = true;
+    final int listGeneration = _listGeneration;
+    // The response belongs to the list it was requested for; after a reset
+    // (e.g. another category chip) it must neither append nor touch status.
+    bool isStale() => _disposed || listGeneration != _listGeneration;
     _set(
       _state.copyWith(
         status: NotificationsStatus.loadingMore,
@@ -205,7 +216,7 @@ class NotificationsController extends ChangeNotifier {
         type: _state.activeFilter,
         page: _state.currentPage + 1,
       );
-      if (_disposed) {
+      if (isStale()) {
         return;
       }
       // A background refresh may have merged newer items in front, shifting
@@ -229,7 +240,7 @@ class NotificationsController extends ChangeNotifier {
         ),
       );
     } on ApiException catch (error) {
-      if (_disposed) {
+      if (isStale()) {
         return;
       }
       _set(
@@ -239,7 +250,7 @@ class NotificationsController extends ChangeNotifier {
         ),
       );
     } on Object {
-      if (_disposed) {
+      if (isStale()) {
         return;
       }
       _set(

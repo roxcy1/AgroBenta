@@ -50,6 +50,8 @@ http.Response notificationsPageResponse({
   int total = 0,
   int unreadCount = 0,
   int statusCode = 200,
+  int currentPage = 1,
+  int lastPage = 1,
 }) {
   final List<Map<String, dynamic>> list =
       notifications ?? <Map<String, dynamic>>[];
@@ -59,8 +61,8 @@ http.Response notificationsPageResponse({
         data: <String, dynamic>{
           'notifications': list,
           'pagination': <String, dynamic>{
-            'current_page': 1,
-            'last_page': 1,
+            'current_page': currentPage,
+            'last_page': lastPage,
             'per_page': 15,
             'total': total == 0 ? list.length : total,
           },

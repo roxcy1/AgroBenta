@@ -2,9 +2,16 @@
 
 namespace Tests\Feature\Notification;
 
+use App\Enums\SellerVerificationStatus;
+use App\Http\Requests\Notification\IndexNotificationRequest;
+use App\Models\Message;
 use App\Models\SellerVerification;
 use App\Models\User;
 use App\Notifications\ListingApproved;
+use App\Notifications\ListingRejected;
+use App\Notifications\NewInquiry;
+use App\Notifications\SellerVerificationApproved;
+use App\Notifications\SellerVerificationRejected;
 use App\Notifications\TransactionCreated;
 use App\Notifications\TransactionStatusChanged;
 use App\Models\Listing;
@@ -135,6 +142,165 @@ class MobileNotificationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.notifications')
             ->assertJsonPath('data.notifications.0.title', 'Txn');
+    }
+
+    // ---------------------------------------------------------------------
+    // Category filters, against the payloads the real classes store
+    // ---------------------------------------------------------------------
+
+    /**
+     * Sends one of every real notification class to $user, plus legacy rows
+     * with the plural, `system`, missing and null types. Returns nothing: the
+     * tests assert on the titles the API returns.
+     */
+    private function seedEveryCategory(User $user): void
+    {
+        $buyer = User::factory()->create(['name' => 'Buyer']);
+        $listing = Listing::create([
+            'seller_id' => $user->getKey(),
+            'livestock_type' => 'cattle',
+            'breed' => 'Brahman',
+            'quantity' => 10,
+            'asking_price' => 1000,
+            'location' => 'Trinidad, Bohol',
+            'short_description' => 'Test listing',
+            'status' => 'active',
+            'photos' => [],
+        ]);
+        $transaction = Transaction::create([
+            'buyer_id' => $buyer->getKey(),
+            'seller_id' => $user->getKey(),
+            'listing_id' => $listing->getKey(),
+            'quantity' => 1,
+            'total_amount' => 1000,
+            'status' => 'pending',
+        ]);
+        $message = Message::create([
+            'sender_id' => $buyer->getKey(),
+            'receiver_id' => $user->getKey(),
+            'listing_id' => $listing->getKey(),
+            'body' => 'Is this still available?',
+        ]);
+        $verification = SellerVerification::create([
+            'user_id' => $user->getKey(),
+            'phone' => '09171234567',
+            'address' => 'Trinidad, Bohol',
+            'business_name' => 'Test Livestock Farm',
+            'business_location' => 'Bukidnon',
+            'business_description' => 'A test livestock farm',
+            'status' => SellerVerificationStatus::Submitted,
+            'submitted_at' => now(),
+        ]);
+
+        $user->notify(new TransactionCreated($transaction));
+        $user->notify(new NewInquiry($buyer, $message, $listing->getKey()));
+        $user->notify(new ListingApproved($listing));
+        $user->notify(new ListingRejected($listing));
+        $user->notify(new SellerVerificationApproved($verification));
+        $user->notify(new SellerVerificationRejected($verification));
+
+        foreach ([
+            ['type' => 'inquiries', 'title' => 'Legacy inquiries'],
+            ['type' => 'listings', 'title' => 'Legacy listings'],
+            ['type' => 'system', 'title' => 'Legacy system'],
+            ['title' => 'Missing type'],
+            ['type' => null, 'title' => 'Null type'],
+        ] as $data) {
+            $user->notifications()->create([
+                'id' => (string) \Illuminate\Support\Str::uuid(),
+                'type' => ListingApproved::class,
+                'data' => $data + ['body' => ''],
+            ]);
+        }
+    }
+
+    /** @return list<string> the sorted titles the endpoint returns */
+    private function titles(string $token, string $query): array
+    {
+        $this->app['auth']->forgetGuards();
+
+        $titles = $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson("/api/notifications?per_page=50{$query}")
+            ->assertOk()
+            ->json('data.notifications.*.title');
+        sort($titles);
+
+        return $titles;
+    }
+
+    public function test_each_category_returns_its_real_and_legacy_types(): void
+    {
+        [$user, $token] = $this->mobileUser();
+        $this->seedEveryCategory($user);
+
+        $this->assertSame(['New transaction'], $this->titles($token, '&type=transactions'));
+        $this->assertSame(['Legacy inquiries', 'New inquiry'], $this->titles($token, '&type=inquiries'));
+        $this->assertSame(
+            ['Legacy listings', 'Listing approved', 'Listing not approved'],
+            $this->titles($token, '&type=listings'),
+        );
+        $this->assertSame([
+            'Legacy system',
+            'Missing type',
+            'Null type',
+            'Seller verification approved',
+            'Seller verification not approved',
+        ], $this->titles($token, '&type=system'));
+        // 1 + 2 + 3 + 5: every row lands in exactly one category.
+        $this->assertCount(11, $this->titles($token, ''));
+    }
+
+    public function test_category_filter_never_returns_another_users_notifications(): void
+    {
+        [, $token] = $this->mobileUser();
+        $other = User::factory()->create(['seller_capability' => 'seller']);
+        $this->seedEveryCategory($other);
+
+        foreach (['', '&type=transactions', '&type=inquiries', '&type=listings', '&type=system'] as $query) {
+            $this->assertSame([], $this->titles($token, $query), "query: {$query}");
+        }
+    }
+
+    public function test_category_filter_paginates_the_filtered_set_and_keeps_the_global_unread_count(): void
+    {
+        [$user, $token] = $this->mobileUser();
+        $this->seedEveryCategory($user);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/notifications?type=inquiries&per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.notifications')
+            ->assertJsonPath('data.pagination.total', 2)
+            ->assertJsonPath('data.pagination.last_page', 2)
+            ->assertJsonPath('data.unread_count', 11);
+    }
+
+    public function test_category_filter_combines_with_unread(): void
+    {
+        [$user, $token] = $this->mobileUser();
+        $this->seedEveryCategory($user);
+        $user->notifications()->where('data->title', 'New inquiry')->update(['read_at' => now()]);
+
+        $this->assertSame(['Legacy inquiries'], $this->titles($token, '&type=inquiries&unread=1'));
+        $this->assertSame(['New inquiry'], $this->titles($token, '&type=inquiries&unread=0'));
+    }
+
+    public function test_every_public_category_has_a_stored_type_mapping(): void
+    {
+        $this->assertSame(
+            IndexNotificationRequest::TYPES,
+            array_keys(IndexNotificationRequest::CATEGORY_TYPES),
+        );
+    }
+
+    public function test_unknown_category_is_rejected(): void
+    {
+        [, $token] = $this->mobileUser();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/notifications?type=inquiry')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('type');
     }
 
     // ---------------------------------------------------------------------

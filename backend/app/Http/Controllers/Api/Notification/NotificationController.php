@@ -42,8 +42,14 @@ class NotificationController extends Controller
         }
 
         if ($request->filled('type')) {
-            $type = (string) $request->validated('type');
-            $query = $query->where('data->type', $type);
+            $category = (string) $request->validated('type');
+            // Grouped so the OR cannot escape the caller's notifiable scope.
+            $query = $query->where(function ($inner) use ($category): void {
+                $inner->whereIn('data->type', IndexNotificationRequest::CATEGORY_TYPES[$category]);
+                if ($category === 'system') {
+                    $inner->orWhereNull('data->type');
+                }
+            });
         }
 
         $perPage = (int) $request->validated('per_page', 15);
