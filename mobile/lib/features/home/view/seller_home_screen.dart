@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_spacing.dart';
 import '../../../models/conversation.dart';
 import '../../../models/listing.dart';
 import '../../../models/transaction.dart';
@@ -25,10 +24,10 @@ import '../widgets/home_header.dart';
 /// The Seller Mode landing screen.
 ///
 /// The dashboard is built from `GET /seller/dashboard`, which resolves the
-/// seller from the token. It shows the seller's own listing counts by status,
-/// received-inquiry total, and transaction total plus pending count. Revenue,
-/// conversion, and completed-transaction figures are deliberately not shown
-/// because the API does not expose them.
+/// seller from the token. It shows the seller's active listings, received
+/// inquiries, ongoing (pending) and completed transaction counts. Revenue and
+/// conversion figures are deliberately not shown because the API does not
+/// expose them.
 ///
 /// Received Inquiries remains a pushed sub-screen rather than a sixth tab, and
 /// My Listings and Transactions switch to their existing shell tabs.
@@ -194,9 +193,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             HomeHeader(
               user: user,
               eyebrow: 'Seller Mode',
+              eyebrowIcon: Icons.storefront_outlined,
               onOpenProfile: widget.onOpenProfile,
             ),
-            const SizedBox(height: AppSpacing.sm),
             Expanded(
               // Top-centred, not `Center`: the dashboard shrinks to its content
               // when it is shorter than the screen, and `Center` would float it

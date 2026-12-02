@@ -24,8 +24,13 @@ class HomeHeader extends StatelessWidget {
     required this.user,
     required this.eyebrow,
     this.onOpenProfile,
+    this.eyebrowIcon,
     super.key,
   });
+
+  /// When set, the eyebrow renders as a small status badge with this icon
+  /// (Seller Home's "Seller Mode"). Null keeps the plain caption line.
+  final IconData? eyebrowIcon;
 
   /// The authenticated user, for the avatar's fallback initial.
   final User user;
@@ -63,12 +68,17 @@ class HomeHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  eyebrow,
-                  style: theme.textTheme.labelSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                if (eyebrowIcon == null)
+                  Text(
+                    eyebrow,
+                    style: theme.textTheme.labelSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  )
+                else ...<Widget>[
+                  _EyebrowBadge(label: eyebrow, icon: eyebrowIcon!),
+                  const SizedBox(height: AppSpacing.xxs),
+                ],
                 Text(
                   'Hello, ${user.name}!',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -89,6 +99,46 @@ class HomeHeader extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: _Avatar(name: user.name, url: user.avatarUrl),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small status badge (6dp corners, mobile DESIGN.md §6) for the mode line.
+class _EyebrowBadge extends StatelessWidget {
+  const _EyebrowBadge({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.xxxs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primarySurface,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: AppSpacing.xxs),
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

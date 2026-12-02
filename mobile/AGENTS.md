@@ -318,12 +318,26 @@ disagree. Signing out, changing accounts or losing capability clears the mode.
   Transactions screen is **My Sales** and sends `role=seller`. My Listings is a
   real tab here, and Seller Home's dashboard links to it; listing management is
   available in Seller Mode only.
-* **Seller Home** is the seller landing and token-scoped summary: the account
-  greeting, notification bell, real listing/inquiry/transaction counts, My
-  Listings entry, Profile action and a link to Received Inquiries. The counts
-  come from `GET /seller/dashboard`; no revenue, conversion, completed-sales or
-  other fabricated metric is shown. `transactions.total` is the number of the
-  seller's transaction records, not a count of completed sales. Received
+* **Seller Home** is the seller landing and token-scoped summary: the header
+  (logo, a "Seller Mode" badge, greeting, notification bell, Profile avatar),
+  a Business Overview of four separate metric cards (Active Listings,
+  Inquiries, Ongoing Transactions, Completed Sales), an Add listing action
+  card, **Needs Your Attention** and **Recent Activity**. The counts come from
+  `GET /seller/dashboard`: Ongoing is `transactions.pending` and Completed
+  Sales is `transactions.completed`, the server's count of completed
+  transactions. No revenue, conversion or other fabricated metric is shown, and
+  `transactions.total` (all transaction records) is not displayed as sales.
+  Needs Your Attention previews at most **2** inquiries with `can_make_offer`
+  (the only actionable item the API exposes) and shows "You're all caught up"
+  when there are none; its count covers every loaded actionable inquiry, shown
+  as "N+" when the inbox has more pages. Recent Activity previews at most **3**
+  events, newest first, and shows "No recent activity" when empty; See All
+  opens the full history. Raw status tokens in activity text (e.g.
+  `picked_up`) are shown with the app's labels. The first load shows a
+  skeleton in the final layout; refreshes (pull-to-refresh or real-time) keep
+  the content on screen, and the loading-to-content fade is skipped under
+  reduced motion. Four metrics sit in one row from a 520dp content width
+  (tablet, web), two per row on phones. Received
   Inquiries is a pushed screen, not a sixth tab, and shows the seller's own
   `GET /seller/inquiries` records. The list is read-only in this phase;
   responding to or re-statusing an inquiry remains unavailable (GAP-19).
@@ -778,7 +792,7 @@ The response `data` shape is:
     "inactive": 1
   },
   "inquiries": { "total": 3 },
-  "transactions": { "total": 4, "pending": 2 }
+  "transactions": { "total": 4, "pending": 2, "completed": 1 }
 }
 ```
 
@@ -787,8 +801,9 @@ The response `data` shape is:
 is scoped to `$request->user()` in repository SQL, so no client value can widen
 the result to another seller's records. `listings.total` is derived from all
 five status buckets; `transactions.total` counts the seller's transaction
-records and is **not** a completed-sales figure. There is no revenue,
-conversion, completion-rate or historical metric. Transaction completion and
+records and is **not** a completed-sales figure; `transactions.completed` is
+the count of completed transactions, shown as Completed Sales. There is no
+revenue, conversion, completion-rate or historical metric. Transaction completion and
 fulfillment are now consumed by the mobile detail/status screens. Seller Home
 renders loading, empty, error/retry and
 refresh-failure states from real responses; the summary cards navigate to the
