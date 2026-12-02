@@ -145,9 +145,9 @@ void main() {
     harness.select(AccountMode.seller);
     await settleAccountModeShell(tester);
 
-    await tester.ensureVisible(find.text('View inquiries'));
+    await tester.ensureVisible(find.text('View all'));
     await tester.pump();
-    await tester.tap(find.text('View inquiries'));
+    await tester.tap(find.text('View all'));
     await settleAccountModeShell(tester);
 
     expect(find.byType(ReceivedInquiriesScreen), findsOneWidget);
