@@ -43,12 +43,17 @@ class InitialsAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? url = imageUrl;
-    if (url != null && url.trim().isNotEmpty) {
-      return CircleAvatar(radius: radius, backgroundImage: NetworkImage(url));
-    }
+    final bool hasImage = url != null && url.trim().isNotEmpty;
+    // The initials always sit underneath; the photo is painted over them. A
+    // photo that fails to load paints nothing, so the initials show instead
+    // of a blank or broken circle.
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.primary,
+      foregroundImage: hasImage ? NetworkImage(url) : null,
+      onForegroundImageError: hasImage
+          ? (Object error, StackTrace? stackTrace) {}
+          : null,
       child: Text(
         initialsOf(name),
         style: TextStyle(

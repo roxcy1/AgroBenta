@@ -15,11 +15,16 @@ import 'package:http/testing.dart';
 
 import '../../support/auth_fakes.dart';
 
-http.Response _profileResponse() => http.Response(
-  jsonEncode(successEnvelope(data: userJson())),
-  200,
-  headers: <String, String>{'content-type': 'application/json'},
-);
+http.Response _profileResponse({String? avatarUrl, String? phone}) =>
+    http.Response(
+      jsonEncode(
+        successEnvelope(
+          data: userJson(avatarUrl: avatarUrl, phone: phone),
+        ),
+      ),
+      200,
+      headers: <String, String>{'content-type': 'application/json'},
+    );
 
 Future<ProfileController> _pumpDetails(
   WidgetTester tester, {
@@ -100,5 +105,57 @@ void main() {
 
     expect(find.byType(EditProfileScreen), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);
+  });
+
+  testWidgets('shows the profile picture when the user has one', (
+    WidgetTester tester,
+  ) async {
+    const String url = 'http://localhost:8001/storage/avatars/7/a.png';
+    await _pumpDetails(
+      tester,
+      handler: (http.Request request) async => _profileResponse(avatarUrl: url),
+    );
+    await tester.pumpAndSettle();
+
+    final CircleAvatar avatar = tester.widget<CircleAvatar>(
+      find.byType(CircleAvatar),
+    );
+    expect(avatar.foregroundImage, isA<NetworkImage>());
+    expect((avatar.foregroundImage! as NetworkImage).url, url);
+    expect(avatar.radius, 48);
+    // Name and account type sit beneath the picture.
+    expect(find.text('Ana Reyes'), findsOneWidget);
+    expect(find.text('Buyer'), findsWidgets);
+  });
+
+  testWidgets('falls back to initials when there is no profile picture', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDetails(
+      tester,
+      handler: (http.Request request) async => _profileResponse(),
+    );
+    await tester.pumpAndSettle();
+
+    final CircleAvatar avatar = tester.widget<CircleAvatar>(
+      find.byType(CircleAvatar),
+    );
+    expect(avatar.foregroundImage, isNull);
+    expect(
+      find.descendant(of: find.byType(CircleAvatar), matching: find.text('AR')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows Not provided for empty phone and bio', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDetails(
+      tester,
+      handler: (http.Request request) async => _profileResponse(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not provided'), findsNWidgets(2));
   });
 }

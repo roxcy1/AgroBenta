@@ -4,6 +4,8 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/user.dart';
+import '../../../widgets/initials_avatar.dart';
+import '../../../widgets/section_card.dart';
 import '../state/profile_controller.dart';
 import '../state/profile_scope.dart';
 import '../state/profile_state.dart';
@@ -135,28 +137,40 @@ class _PersonalInformationBody extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    _InfoRow(label: 'Name', value: user.name),
-                    const Divider(height: 1),
-                    _InfoRow(label: 'Email', value: user.email),
-                    const Divider(height: 1),
-                    _InfoRow(label: 'Phone', value: user.phone ?? 'Not set'),
-                    const Divider(height: 1),
-                    _InfoRow(label: 'Bio', value: user.bio ?? 'Not set'),
-                    const Divider(height: 1),
-                    _InfoRow(
-                      label: 'Account type',
-                      value: user.isSeller ? 'Seller' : 'Buyer',
-                    ),
-                  ],
+            _ProfileHeader(user: user),
+            const SizedBox(height: AppSpacing.xl),
+            SectionCard(
+              title: 'Contact details',
+              children: <Widget>[
+                _InfoRow(
+                  icon: Icons.mail_outline,
+                  label: 'Email',
+                  value: user.email,
                 ),
-              ),
+                const Divider(height: 1),
+                _InfoRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Phone',
+                  value: user.phone,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            SectionCard(
+              title: 'About',
+              children: <Widget>[
+                _InfoRow(
+                  icon: Icons.notes_outlined,
+                  label: 'Bio',
+                  value: user.bio,
+                ),
+                const Divider(height: 1),
+                _InfoRow(
+                  icon: Icons.badge_outlined,
+                  label: 'Account type',
+                  value: _accountType(user),
+                ),
+              ],
             ),
           ],
         ),
@@ -165,29 +179,83 @@ class _PersonalInformationBody extends StatelessWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+String _accountType(User user) => user.isSeller ? 'Seller' : 'Buyer';
 
-  final String label;
-  final String value;
+/// The profile picture with the name and account type beneath it.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.user});
+
+  final User user;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
 
+    return Column(
+      children: <Widget>[
+        InitialsAvatar(name: user.name, imageUrl: user.avatarUrl, radius: 48),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          user.name,
+          style: theme.textTheme.titleLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          _accountType(user),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, this.value});
+
+  final IconData icon;
+  final String label;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String text = (value ?? '').trim();
+    final bool provided = text.isNotEmpty;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: AppColors.textSecondary,
+          Icon(icon, size: 20, color: AppColors.textSecondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  provided ? text : 'Not provided',
+                  style: provided
+                      ? theme.textTheme.bodyLarge
+                      : theme.textTheme.bodyLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontStyle: FontStyle.italic,
+                        ),
+                  softWrap: true,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(value, style: theme.textTheme.bodyLarge, softWrap: true),
         ],
       ),
     );
