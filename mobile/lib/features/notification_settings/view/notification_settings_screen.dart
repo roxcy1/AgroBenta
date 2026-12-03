@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/notification_preferences.dart';
@@ -55,21 +56,29 @@ class _NotificationSettingsScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Notification Settings')),
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (BuildContext context, Widget? child) {
-          switch (_controller.status) {
-            case NotificationSettingsStatus.loading:
-              return const Center(child: CircularProgressIndicator());
-            case NotificationSettingsStatus.failed:
-              return _LoadFailed(
-                message: _controller.loadError,
-                onRetry: _controller.load,
-              );
-            case NotificationSettingsStatus.ready:
-              return _Switches(controller: _controller);
-          }
-        },
+      // Side insets only (a landscape notch): the app bar owns the top.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.reading,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              switch (_controller.status) {
+                case NotificationSettingsStatus.loading:
+                  return const Center(child: CircularProgressIndicator());
+                case NotificationSettingsStatus.failed:
+                  return _LoadFailed(
+                    message: _controller.loadError,
+                    onRetry: _controller.load,
+                  );
+                case NotificationSettingsStatus.ready:
+                  return _Switches(controller: _controller);
+              }
+            },
+          ),
+        ),
       ),
     );
   }

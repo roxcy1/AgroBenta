@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../content/legal_metadata.dart';
@@ -89,7 +90,7 @@ class LegalDocumentScreen extends StatelessWidget {
           children: <Widget>[
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(maxWidth: ContentWidth.list),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: documentContent,

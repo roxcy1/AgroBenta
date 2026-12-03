@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/initials_avatar.dart';
@@ -268,7 +269,16 @@ class _ProfileBody extends StatelessWidget {
               children: <Widget>[
                 const TemporaryLogo(size: 30),
                 const SizedBox(width: AppSpacing.sm),
-                Text('Profile', style: Theme.of(context).textTheme.titleLarge),
+                // Flexible: the header has a fixed height and a large font
+                // must ellipsize the title rather than overflow it.
+                Flexible(
+                  child: Text(
+                    'Profile',
+                    style: Theme.of(context).textTheme.titleLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),
@@ -280,34 +290,47 @@ class _ProfileBody extends StatelessWidget {
                 AppSpacing.screenGutter,
                 MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _ProfileSummaryCard(user: user, onEdit: onEditProfile),
-                  const SizedBox(height: AppSpacing.md),
-                  const _AccountModeCard(),
-                  const SizedBox(height: AppSpacing.md),
-                  // Only for accounts that are not sellers yet. Once the
-                  // account is verified there is nothing left to apply for,
-                  // so the whole card goes, not just its button.
-                  if (!user.isSeller) ...<Widget>[
-                    _BecomeSellerCard(user: user),
-                    const SizedBox(height: AppSpacing.lg),
-                  ] else
-                    const SizedBox(height: AppSpacing.xs),
-                  _AccountSettingsSection(
-                    location: user.location,
-                    onPersonalInformation: onPersonalInformation,
-                    onEditAddress: onEditAddress,
-                    onChangePassword: onChangePassword,
-                    onNotificationSettings: onNotificationSettings,
+              child: AdaptiveContent(
+                maxWidth: ContentWidth.wide,
+                // The account on one side and its settings on the other on
+                // a tablet; one column on a phone, in the same order.
+                child: AdaptivePair(
+                  stackedGap: 0,
+                  first: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _ProfileSummaryCard(user: user, onEdit: onEditProfile),
+                      const SizedBox(height: AppSpacing.md),
+                      const _AccountModeCard(),
+                      const SizedBox(height: AppSpacing.md),
+                      // Only for accounts that are not sellers yet. Once the
+                      // account is verified there is nothing left to apply for,
+                      // so the whole card goes, not just its button.
+                      if (!user.isSeller) ...<Widget>[
+                        _BecomeSellerCard(user: user),
+                        const SizedBox(height: AppSpacing.lg),
+                      ] else
+                        const SizedBox(height: AppSpacing.xs),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _OtherSection(
-                    onHelpAndSupport: onHelpAndSupport,
-                    onTermsAndPolicies: onTermsAndPolicies,
+                  second: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _AccountSettingsSection(
+                        location: user.location,
+                        onPersonalInformation: onPersonalInformation,
+                        onEditAddress: onEditAddress,
+                        onChangePassword: onChangePassword,
+                        onNotificationSettings: onNotificationSettings,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      _OtherSection(
+                        onHelpAndSupport: onHelpAndSupport,
+                        onTermsAndPolicies: onTermsAndPolicies,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -467,7 +490,7 @@ class _EditAddressSheetState extends State<_EditAddressSheet> {
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: const BoxConstraints(maxWidth: ContentWidth.reading),
               child: ListenableBuilder(
                 listenable: widget.controller,
                 builder: (BuildContext context, Widget? child) {

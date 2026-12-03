@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -34,7 +35,11 @@ class TransactionStatusScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Transaction Status')),
-      body: SafeArea(child: _StatusBody(transactionId: transactionId)),
+      body: SafeArea(
+        child: AdaptiveContent(
+          child: _StatusBody(transactionId: transactionId),
+        ),
+      ),
     );
   }
 }

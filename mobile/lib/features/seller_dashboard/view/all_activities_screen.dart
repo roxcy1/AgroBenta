@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/seller_activity.dart';
@@ -117,7 +118,7 @@ class _AllActivitiesScreenState extends State<AllActivitiesScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: ContentWidth.list),
             child: ListenableBuilder(
               listenable: _controller,
               builder: (BuildContext context, Widget? child) {

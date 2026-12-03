@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -35,7 +38,10 @@ class InquiryMessageCard extends StatelessWidget {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.86,
+          // A share of the chat column, which stops at the list width.
+          maxWidth:
+              math.min(MediaQuery.sizeOf(context).width, ContentWidth.list) *
+              0.86,
         ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),

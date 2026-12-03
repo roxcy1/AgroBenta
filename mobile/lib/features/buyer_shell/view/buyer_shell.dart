@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../widgets/adaptive_navigation_scaffold.dart';
 import '../../../widgets/nav_line_icon.dart';
 
 import '../../../models/transaction.dart';
@@ -12,7 +12,9 @@ import '../../messaging/view/conversations_screen.dart';
 import '../../profile/view/profile_screen.dart';
 import '../../transactions/views/transactions_screen.dart';
 
-/// The signed-in shell: bottom navigation over the buyer-facing destinations.
+// The signed-in shell: navigation over the buyer-facing destinations — a
+/// bottom bar on a phone, a side rail on a wider screen
+/// ([AdaptiveNavigationScaffold]).
 ///
 /// Five destinations, in the order the mobile design fixes: Home, Browse,
 /// Messages, Transactions, Profile. Messages carries a live unread badge driven
@@ -51,7 +53,9 @@ class _BuyerShellState extends State<BuyerShell> {
     final ConversationsController messaging = MessagingScope.of(context);
     final int unread = messaging.state.unreadCount(sellerMode: false);
 
-    return Scaffold(
+    return AdaptiveNavigationScaffold(
+      selectedIndex: _index,
+      onDestinationSelected: (int index) => setState(() => _index = index),
       body: IndexedStack(
         index: _index,
         children: <Widget>[
@@ -68,49 +72,39 @@ class _BuyerShellState extends State<BuyerShell> {
           const ProfileScreen(),
         ],
       ),
-      // A hairline separates the bar from the content, as on the app bar.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+      // The proposal's line icons: a selected tab keeps the same outline
+      // and only turns brand green (the theme colours it).
+      destinations: <NavigationDestination>[
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.home),
+          label: 'Home',
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (int index) => setState(() => _index = index),
-          // The proposal's line icons: a selected tab keeps the same outline
-          // and only turns brand green (the theme colours it).
-          destinations: <NavigationDestination>[
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.home),
-              label: 'Home',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.browse),
-              label: 'Browse',
-            ),
-            // Messages, with the unread count as an icon badge. The count is
-            // read from the ConversationsController watched above; the badge
-            // uses Material 3's built-in `Badge` widget rather than a custom
-            // one because it handles RTL, sizing and semantics correctly.
-            NavigationDestination(
-              icon: unread > 0
-                  ? Badge(
-                      label: Text(unread > 99 ? '99+' : '$unread'),
-                      child: const NavLineIcon(NavGlyph.messages),
-                    )
-                  : const NavLineIcon(NavGlyph.messages),
-              label: 'Messages',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.transactions),
-              label: 'Transactions',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.profile),
-              label: 'Profile',
-            ),
-          ],
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.browse),
+          label: 'Browse',
         ),
-      ),
+        // Messages, with the unread count as an icon badge. The count is
+        // read from the ConversationsController watched above; the badge
+        // uses Material 3's built-in `Badge` widget rather than a custom
+        // one because it handles RTL, sizing and semantics correctly.
+        NavigationDestination(
+          icon: unread > 0
+              ? Badge(
+                  label: Text(unread > 99 ? '99+' : '$unread'),
+                  child: const NavLineIcon(NavGlyph.messages),
+                )
+              : const NavLineIcon(NavGlyph.messages),
+          label: 'Messages',
+        ),
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.transactions),
+          label: 'Transactions',
+        ),
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.profile),
+          label: 'Profile',
+        ),
+      ],
     );
   }
 }

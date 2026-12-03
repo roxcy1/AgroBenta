@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/transaction.dart';
 import '../../../widgets/paged_list_state_views.dart';
@@ -97,41 +98,67 @@ class _TransactionsTabState extends State<TransactionsTab> {
 
         return RefreshIndicator(
           onRefresh: widget.controller.refresh,
-          child: ListView.separated(
-            controller: _scroll,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenGutter,
-              AppSpacing.md,
-              AppSpacing.screenGutter,
-              0,
-            ),
-            itemCount: state.transactions.length + 1,
-            separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(height: AppSpacing.sm),
-            itemBuilder: (BuildContext context, int index) {
-              if (index >= state.transactions.length) {
-                return PagedListLoadMoreFooter(
-                  isLoading: state.status == TransactionsStatus.loadingMore,
-                  hasMore: state.hasMorePages,
-                  errorMessage: state.loadMoreErrorMessage,
-                  onLoadMore: widget.controller.loadMore,
-                );
-              }
-              final Transaction transaction = state.transactions[index];
-              if (index == 0 && state.refreshErrorMessage != null) {
-                return Column(
-                  children: <Widget>[
-                    PagedListRefreshNotice(
-                      message: state.refreshErrorMessage!,
-                      onRetry: widget.controller.refresh,
-                    ),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // One card to a row on a phone; two or more on a tablet, so a
+              // card keeps a readable width instead of spanning the screen.
+              final int columns = adaptiveColumnCount(
+                constraints.maxWidth - AppSpacing.screenGutter * 2,
+                minTileWidth: 340,
+                spacing: AppSpacing.sm,
+                maxColumns: 3,
+              );
+              final int rows = AdaptiveCardRow.rowCount(
+                state.transactions.length,
+                columns,
+              );
+              return ListView.separated(
+                controller: _scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenGutter,
+                  AppSpacing.md,
+                  AppSpacing.screenGutter,
+                  0,
+                ),
+                itemCount: rows + 1,
+                separatorBuilder: (BuildContext context, int index) =>
                     const SizedBox(height: AppSpacing.sm),
-                    _card(transaction),
-                  ],
-                );
-              }
-              return _card(transaction);
+                itemBuilder: (BuildContext context, int index) {
+                  if (index >= rows) {
+                    return PagedListLoadMoreFooter(
+                      isLoading: state.status == TransactionsStatus.loadingMore,
+                      hasMore: state.hasMorePages,
+                      errorMessage: state.loadMoreErrorMessage,
+                      onLoadMore: widget.controller.loadMore,
+                    );
+                  }
+                  final Widget row = AdaptiveCardRow(
+                    columns: columns,
+                    spacing: AppSpacing.sm,
+                    children: <Widget>[
+                      for (final Transaction transaction
+                          in state.transactions
+                              .skip(index * columns)
+                              .take(columns))
+                        _card(transaction),
+                    ],
+                  );
+                  if (index == 0 && state.refreshErrorMessage != null) {
+                    return Column(
+                      children: <Widget>[
+                        PagedListRefreshNotice(
+                          message: state.refreshErrorMessage!,
+                          onRetry: widget.controller.refresh,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        row,
+                      ],
+                    );
+                  }
+                  return row;
+                },
+              );
             },
           ),
         );

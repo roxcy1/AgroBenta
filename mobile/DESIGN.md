@@ -293,6 +293,9 @@ Seller-related entry points become available through the seller experience.
 
 The navigation must remain simple and should not introduce a separate seller account.
 
+On a window 600dp or wider (a tablet, a phone in landscape, a wide split-screen
+pane) the same destinations move to a side navigation rail; see §37.
+
 ---
 
 # 10. App Bar
@@ -1257,6 +1260,61 @@ Use:
 - `ListView`/`CustomScrollView`
 - Responsive padding
 - Scrollable forms
+
+### Tablets, landscape and split screen
+
+The phone design is the baseline and stays unchanged below 600dp. Wider windows
+adapt by width, never by device type (`lib/core/layout/adaptive_layout.dart`):
+
+| Window width | Class | Navigation |
+|---|---|---|
+| below 600dp | compact — phones in portrait, narrow split-screen panes | bottom navigation bar |
+| 600–839dp | medium — phones in landscape, tablets in portrait | side navigation rail |
+| 840dp and up | expanded — tablets in landscape | side navigation rail |
+
+- **Content width.** Screen content is centred in a column capped at
+  `ContentWidth.form` (460dp, sign-in and password screens, empty-state
+  actions), `ContentWidth.reading` (560dp, forms and documents),
+  `ContentWidth.list` (720dp, single lists such as Messages and Notifications,
+  chat, a listing detail in portrait) or `ContentWidth.wide` (1040dp, the
+  tablet canvas for Home, the seller dashboard, Profile, the transaction and
+  listing card lists, and the transaction and listing details). App bars, the
+  navigation and screen backgrounds still span the window.
+- **Columns on a tablet.** A wide canvas is filled by arranging, not by
+  stretching: two related sections sit side by side once each can be at least
+  320dp (`AdaptivePair`: Home's banner and categories, the dashboard's Needs
+  Your Attention and Recent Activity, Profile's account and settings, a
+  transaction's record and its status), and card lists lay cards in rows of
+  cards at least 340dp wide (`AdaptiveCardRow`). Phones, an iPad mini in
+  portrait and narrow split-screen panes keep the single stacked column.
+- **Details in landscape.** From 840dp a listing detail (buyer and seller)
+  puts the photos at full height beside the details, with the actions pinned
+  under the details.
+- **Grids.** Listing grids keep two columns on every phone and add columns as
+  the width allows (cards at least 180dp), so cards keep a phone-like size.
+- **Photos.** A gallery heading a screen keeps its phone height below 600dp,
+  becomes a 16:9 band on a wider column (at most 480dp), and never takes more
+  than half the screen height, so landscape still shows the details.
+- **Navigation rail.** Same destinations, order, badges and selection as the
+  bottom bar, with the same brand-green line marker; it scrolls when a short
+  landscape screen cannot fit all five. Switching between bar and rail keeps
+  every tab's state. Its width is fixed (about 88dp): each label has a set slot
+  and shrinks to fit rather than widening the rail with a large font.
+- **Landscape insets.** Screen bodies apply the side safe-area insets so a
+  notch never covers content.
+- **Text size.** Fixed-height areas that hold text grow with the user's text
+  size (listing card text bands, the Home listings row, numbered step circles),
+  and messages placed in a fraction of the screen height use it as a minimum,
+  not a fixed height.
+- **Dialogs** are `AlertDialog(scrollable: true)`: a message too long for a
+  small, landscape or large-text screen scrolls instead of being cut off.
+- **Bottom sheets** keep Material's 640dp width cap on tablets. A sheet whose
+  content can outgrow its height (a form, a profile panel) scrolls, and a sheet
+  with a text field pads for the keyboard.
+- **Keyboard.** Fields stay reachable with the keyboard open in portrait and
+  landscape: forms scroll, a header that would crowd out the content scrolls
+  within a share of the height, and the chat input bar stays on the bottom edge.
+  Only the nearest Scaffold accounts for the keyboard, never two at once.
 
 ---
 

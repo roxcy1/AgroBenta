@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -197,6 +200,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Accept this offer?'),
         content: Text(
           'Accepting creates a pending transaction for $offerAmount with the '
@@ -230,6 +236,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final bool? view = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Offer accepted'),
         content: Text(
           'A pending transaction for $amount was created. '
@@ -262,6 +271,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Decline this offer?'),
         content: const Text(
           'The offer will be declined and cannot be accepted later. '
@@ -289,6 +301,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Withdraw this offer?'),
         content: const Text(
           'The buyer will no longer be able to accept it. '
@@ -322,64 +337,68 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (BuildContext context) {
         final ThemeData theme = Theme.of(context);
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenGutter,
-              AppSpacing.xs,
-              AppSpacing.screenGutter,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    _ProfileAvatar(user: user),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              Flexible(
-                                child: Text(
-                                  user.name,
-                                  style: theme.textTheme.titleLarge,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+          // Scrolls within the sheet's height cap on a landscape phone or
+          // with a large font.
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenGutter,
+                AppSpacing.xs,
+                AppSpacing.screenGutter,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      _ProfileAvatar(user: user),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    user.name,
+                                    style: theme.textTheme.titleLarge,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (user.isVerified) ...<Widget>[
+                                  const SizedBox(width: AppSpacing.xs),
+                                  const VerifiedSellerBadge(compact: true),
+                                ],
+                              ],
+                            ),
+                            if (role != null) ...<Widget>[
+                              const SizedBox(height: 2),
+                              Text(
+                                role,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
-                              if (user.isVerified) ...<Widget>[
-                                const SizedBox(width: AppSpacing.xs),
-                                const VerifiedSellerBadge(compact: true),
-                              ],
                             ],
-                          ),
-                          if (role != null) ...<Widget>[
-                            const SizedBox(height: 2),
-                            Text(
-                              role,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Only the profile details AgroBenta shares with chat '
-                  'participants are shown here.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Only the profile details AgroBenta shares with chat '
+                    'participants are shown here.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -467,82 +486,107 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge(<Listenable>[_controller, _offers]),
-          builder: (BuildContext context, Widget? child) {
-            final ChatState state = _controller.state;
-            final ChatOffersState offers = _offers.state;
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.list,
+          child: ListenableBuilder(
+            listenable: Listenable.merge(<Listenable>[_controller, _offers]),
+            builder: (BuildContext context, Widget? child) {
+              final ChatState state = _controller.state;
+              final ChatOffersState offers = _offers.state;
 
-            // A send error is shown as a snackbar, once.
-            final String? sendError = state.sendErrorMessage;
-            if (sendError != null) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) {
-                  return;
-                }
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(sendError)));
-                _controller.clearSendError();
-              });
-            }
+              // A send error is shown as a snackbar, once.
+              final String? sendError = state.sendErrorMessage;
+              if (sendError != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) {
+                    return;
+                  }
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(sendError)));
+                  _controller.clearSendError();
+                });
+              }
 
-            // An offer action failure is shown the same way, once.
-            final String? offerError = offers.actionErrorMessage;
-            if (offerError != null) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) {
-                  return;
-                }
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(offerError)));
-                _offers.clearActionError();
-              });
-            }
+              // An offer action failure is shown the same way, once.
+              final String? offerError = offers.actionErrorMessage;
+              if (offerError != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) {
+                    return;
+                  }
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(offerError)));
+                  _offers.clearActionError();
+                });
+              }
 
-            return Column(
-              children: <Widget>[
-                if (widget.listingTitle != null)
-                  _ListingStrip(
-                    title: widget.listingTitle!,
-                    price: widget.listingPrice,
-                  ),
-                Expanded(
-                  child: switch (state.status) {
-                    ChatStatus.initial || ChatStatus.loading => const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                    ChatStatus.failed => _ErrorState(
-                      message: state.errorMessage ?? 'Something went wrong.',
-                      onRetry: _controller.load,
-                    ),
-                    _ =>
-                      state.messages.isEmpty
-                          ? const _EmptyThread()
-                          : _MessageList(
-                              messages: state.messages,
-                              currentUserId: widget.currentUserId,
-                            ),
-                  },
-                ),
-                if (widget.offerInquiry != null)
-                  _MakeOfferBar(
-                    inquiry: widget.offerInquiry!,
-                    onPressed: () => _openMakeOffer(widget.offerInquiry!),
-                  ),
-                ChatOfferPanel(
-                  state: offers,
-                  currentUserId: widget.currentUserId,
-                  onAccept: _acceptOffer,
-                  onDecline: _declineOffer,
-                  onWithdraw: _withdrawOffer,
-                  onRetry: _offers.load,
-                ),
-                ChatInputBar(onSend: _onSend, isSending: state.isSending),
-              ],
-            );
-          },
+              return LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  return Column(
+                    children: <Widget>[
+                      if (widget.listingTitle != null)
+                        _ListingStrip(
+                          title: widget.listingTitle!,
+                          price: widget.listingPrice,
+                        ),
+                      Expanded(
+                        child: switch (state.status) {
+                          ChatStatus.initial || ChatStatus.loading =>
+                            const Center(child: CircularProgressIndicator()),
+                          ChatStatus.failed => _ErrorState(
+                            message:
+                                state.errorMessage ?? 'Something went wrong.',
+                            onRetry: _controller.load,
+                          ),
+                          _ =>
+                            state.messages.isEmpty
+                                ? const _EmptyThread()
+                                : _MessageList(
+                                    messages: state.messages,
+                                    currentUserId: widget.currentUserId,
+                                  ),
+                        },
+                      ),
+                      // The offer actions keep their natural height but always
+                      // leave room for the listing strip, the input bar and
+                      // some of the thread: with the keyboard open on a
+                      // landscape phone they scroll instead of pushing the
+                      // input bar off screen.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: math.max(0, constraints.maxHeight - 220),
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (widget.offerInquiry != null)
+                                _MakeOfferBar(
+                                  inquiry: widget.offerInquiry!,
+                                  onPressed: () =>
+                                      _openMakeOffer(widget.offerInquiry!),
+                                ),
+                              ChatOfferPanel(
+                                state: offers,
+                                currentUserId: widget.currentUserId,
+                                onAccept: _acceptOffer,
+                                onDecline: _declineOffer,
+                                onWithdraw: _withdrawOffer,
+                                onRetry: _offers.load,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      ChatInputBar(onSend: _onSend, isSending: state.isSending),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -598,25 +642,28 @@ class _EmptyThread extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.screenGutter),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(
-              Icons.chat_bubble_outline,
-              size: 48,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Say hello', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Start the conversation below.',
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
+      // Scrolls when a short landscape screen leaves less room than it needs.
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.screenGutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.chat_bubble_outline,
+                size: 48,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text('Say hello', style: theme.textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Start the conversation below.',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -632,17 +679,20 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.screenGutter),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(Icons.error_outline, size: 48),
-            const SizedBox(height: AppSpacing.sm),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
-          ],
+      // Scrolls when a short landscape screen leaves less room than it needs.
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.screenGutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.error_outline, size: 48),
+              const SizedBox(height: AppSpacing.sm),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/seller_verification.dart';
 import '../state/seller_verification_controller.dart';
@@ -115,7 +116,9 @@ class _SellerVerificationScreenState extends State<SellerVerificationScreen> {
                 children: <Widget>[
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
+                      constraints: const BoxConstraints(
+                        maxWidth: ContentWidth.reading,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[

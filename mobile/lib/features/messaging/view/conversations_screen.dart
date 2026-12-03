@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_input_border.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_colors.dart';
@@ -190,47 +191,59 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
-      body: ListenableBuilder(
-        listenable: Listenable.merge(
-          <Listenable?>[
-            _controller,
-            _inquiries,
-            _transactions,
-          ].whereType<Listenable>().toList(growable: false),
+      // Side insets only (a landscape notch): the app bar owns the top and
+      // the shell's navigation the bottom.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.list,
+          child: ListenableBuilder(
+            listenable: Listenable.merge(
+              <Listenable?>[
+                _controller,
+                _inquiries,
+                _transactions,
+              ].whereType<Listenable>().toList(growable: false),
+            ),
+            builder: (BuildContext context, Widget? child) {
+              final ConversationsState state = _controller.state;
+
+              if (state.isInitialLoad) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (state.status == ConversationsStatus.failed) {
+                return _ErrorState(
+                  message: state.errorMessage ?? 'Something went wrong.',
+                  onRetry: _controller.load,
+                );
+              }
+
+              return Column(
+                children: <Widget>[
+                  _SearchField(
+                    controller: _search,
+                    query: state.query,
+                    onChanged: _controller.setSearch,
+                    onClear: _clearSearch,
+                  ),
+                  _FilterRow(filter: state.filter, onSelected: _selectFilter),
+                  Expanded(
+                    child: switch (state.filter) {
+                      InboxFilter.all => _conversationArea(
+                        state,
+                        currentUserId,
+                      ),
+                      InboxFilter.inquiries => _inquiryArea(state.query),
+                      InboxFilter.transactions => _transactionArea(state.query),
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
         ),
-        builder: (BuildContext context, Widget? child) {
-          final ConversationsState state = _controller.state;
-
-          if (state.isInitialLoad) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state.status == ConversationsStatus.failed) {
-            return _ErrorState(
-              message: state.errorMessage ?? 'Something went wrong.',
-              onRetry: _controller.load,
-            );
-          }
-
-          return Column(
-            children: <Widget>[
-              _SearchField(
-                controller: _search,
-                query: state.query,
-                onChanged: _controller.setSearch,
-                onClear: _clearSearch,
-              ),
-              _FilterRow(filter: state.filter, onSelected: _selectFilter),
-              Expanded(
-                child: switch (state.filter) {
-                  InboxFilter.all => _conversationArea(state, currentUserId),
-                  InboxFilter.inquiries => _inquiryArea(state.query),
-                  InboxFilter.transactions => _transactionArea(state.query),
-                },
-              ),
-            ],
-          );
-        },
       ),
     );
   }
@@ -506,8 +519,13 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: <Widget>[
-        SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.5,
+        // At least this tall, so the message sits mid-screen, but free to grow
+        // on a short landscape screen or with a large font instead of
+        // overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.sizeOf(context).height * 0.5,
+          ),
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.screenGutter),
@@ -692,8 +710,13 @@ class _NoMatchesState extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: <Widget>[
-        SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.35,
+        // At least this tall, so the message sits mid-screen, but free to grow
+        // on a short landscape screen or with a large font instead of
+        // overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.sizeOf(context).height * 0.35,
+          ),
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.screenGutter),
@@ -945,8 +968,13 @@ class _TabEmpty extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: <Widget>[
-        SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.35,
+        // At least this tall, so the message sits mid-screen, but free to grow
+        // on a short landscape screen or with a large font instead of
+        // overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.sizeOf(context).height * 0.35,
+          ),
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.screenGutter),

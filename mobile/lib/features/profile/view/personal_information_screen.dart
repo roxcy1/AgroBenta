@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/user.dart';
@@ -87,26 +88,29 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (BuildContext context, Widget? child) {
-          final ProfileState state = _controller.state;
+      body: AdaptiveContent(
+        maxWidth: ContentWidth.reading,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (BuildContext context, Widget? child) {
+            final ProfileState state = _controller.state;
 
-          if (state.user == null) {
-            if (state.status == ProfileUiStatus.loading) {
-              return const Center(child: CircularProgressIndicator());
+            if (state.user == null) {
+              if (state.status == ProfileUiStatus.loading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (state.status == ProfileUiStatus.failed) {
+                return _ErrorState(
+                  message: state.errorMessage ?? 'Something went wrong.',
+                  onRetry: _controller.load,
+                );
+              }
+              return const SizedBox.shrink();
             }
-            if (state.status == ProfileUiStatus.failed) {
-              return _ErrorState(
-                message: state.errorMessage ?? 'Something went wrong.',
-                onRetry: _controller.load,
-              );
-            }
-            return const SizedBox.shrink();
-          }
 
-          return _PersonalInformationBody(user: state.user!);
-        },
+            return _PersonalInformationBody(user: state.user!);
+          },
+        ),
       ),
     );
   }

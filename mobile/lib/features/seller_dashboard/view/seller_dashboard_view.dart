@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -227,25 +228,25 @@ class _SellerDashboardViewState extends State<SellerDashboardView> {
           onTap: _addListing,
           isFirstListing: !dashboard.hasActivity,
         ),
-        if (_attention != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          _AttentionSection(
-            controller: _attention!,
-            onOpenInquiries: widget.onOpenInquiries,
-          ),
-        ],
-        if (_activity != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          _RecentActivitySection(
-            controller: _activity!,
-            onOpenInquiries: widget.onOpenInquiries,
-            onOpenListings: widget.onOpenListings,
-            onOpenTransactions: widget.onOpenTransactions,
-            onOpenOffer: widget.onOpenOffer,
-            onOpenTransaction: widget.onOpenTransaction,
-            onSeeAll: widget.onSeeAllActivities,
-          ),
-        ],
+        ..._pairedSections(
+          attention: _attention == null
+              ? null
+              : _AttentionSection(
+                  controller: _attention!,
+                  onOpenInquiries: widget.onOpenInquiries,
+                ),
+          activity: _activity == null
+              ? null
+              : _RecentActivitySection(
+                  controller: _activity!,
+                  onOpenInquiries: widget.onOpenInquiries,
+                  onOpenListings: widget.onOpenListings,
+                  onOpenTransactions: widget.onOpenTransactions,
+                  onOpenOffer: widget.onOpenOffer,
+                  onOpenTransaction: widget.onOpenTransaction,
+                  onSeeAll: widget.onSeeAllActivities,
+                ),
+        ),
       ],
     );
   }
@@ -262,6 +263,31 @@ class _SellerDashboardViewState extends State<SellerDashboardView> {
       child: child,
     );
   }
+}
+
+/// Needs Your Attention and Recent Activity, below the action card: stacked on
+/// a phone as before, side by side on a canvas wide enough for two readable
+/// columns. Used by the content and its skeleton, so both share one layout.
+List<Widget> _pairedSections({Widget? attention, Widget? activity}) {
+  if (attention != null && activity != null) {
+    return <Widget>[
+      const SizedBox(height: AppSpacing.lg),
+      AdaptivePair(
+        first: attention,
+        second: activity,
+        stackedGap: AppSpacing.lg,
+      ),
+    ];
+  }
+  return <Widget>[
+    for (final Widget section in <Widget?>[
+      attention,
+      activity,
+    ].whereType<Widget>()) ...<Widget>[
+      const SizedBox(height: AppSpacing.lg),
+      section,
+    ],
+  ];
 }
 
 /// A short fade between loading, error and content; none with reduced motion.
@@ -729,26 +755,42 @@ class _AttentionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              buyer,
-                              style: theme.textTheme.titleSmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (time.isNotEmpty) ...<Widget>[
-                            const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              time,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ],
+                      LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              return Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      buyer,
+                                      style: theme.textTheme.titleSmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (time.isNotEmpty) ...<Widget>[
+                                    const SizedBox(width: AppSpacing.xs),
+                                    // At most half the row, so a large
+                                    // accessibility font ellipsizes the time
+                                    // instead of overflowing the card.
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: constraints.maxWidth / 2,
+                                      ),
+                                      child: Text(
+                                        time,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: AppColors.textSecondary,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              );
+                            },
                       ),
                       const SizedBox(height: AppSpacing.xxxs),
                       Text(
@@ -1050,18 +1092,28 @@ class _DashboardSkeleton extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             // About the action card's height with a one-line description.
             const _SkeletonBox(height: 66),
-            if (showAttention) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              const _SkeletonHeader(),
-              const SizedBox(height: AppSpacing.xxs),
-              const _AttentionSkeleton(),
-            ],
-            if (showActivity) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              const _SkeletonHeader(),
-              const SizedBox(height: AppSpacing.xxs),
-              const _ActivitySkeleton(),
-            ],
+            ..._pairedSections(
+              attention: showAttention
+                  ? const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _SkeletonHeader(),
+                        SizedBox(height: AppSpacing.xxs),
+                        _AttentionSkeleton(),
+                      ],
+                    )
+                  : null,
+              activity: showActivity
+                  ? const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _SkeletonHeader(),
+                        SizedBox(height: AppSpacing.xxs),
+                        _ActivitySkeleton(),
+                      ],
+                    )
+                  : null,
+            ),
           ],
         ),
       ),

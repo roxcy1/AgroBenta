@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -44,7 +45,9 @@ class SellerVerificationSubmittedScreen extends StatelessWidget {
           children: <Widget>[
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
+                constraints: const BoxConstraints(
+                  maxWidth: ContentWidth.reading,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -103,8 +106,9 @@ class SellerVerificationSubmittedScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     FilledButton(
-                      onPressed: () => Navigator.of(context)
-                          .popUntil((Route<dynamic> route) => route.isFirst),
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).popUntil((Route<dynamic> route) => route.isFirst),
                       child: const Text('Back to Profile'),
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -135,8 +139,10 @@ class _NextStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 24,
-            height: 24,
+            // Grows with the user's text size so the number always fits; 24
+            // at the default size.
+            width: MediaQuery.textScalerOf(context).scale(24),
+            height: MediaQuery.textScalerOf(context).scale(24),
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               color: AppColors.primary,

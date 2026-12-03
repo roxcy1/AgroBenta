@@ -295,6 +295,36 @@ abstract final class AppTheme {
           ),
         ),
       ),
+
+      // The side rail the shells use on wide screens: the bottom bar's look
+      // turned on its side — same line marker, glyph size and label colours.
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        indicatorColor: Colors.transparent,
+        indicatorShape: const Border(
+          top: BorderSide(color: AppColors.primary, width: 3),
+        ),
+        labelType: NavigationRailLabelType.all,
+        selectedLabelTextStyle: _textTheme.labelMedium?.copyWith(
+          fontSize: 11,
+          color: AppColors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelTextStyle: _textTheme.labelMedium?.copyWith(
+          fontSize: 11,
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+        ),
+        selectedIconTheme: const IconThemeData(
+          size: 22,
+          color: AppColors.primary,
+        ),
+        unselectedIconTheme: const IconThemeData(
+          size: 22,
+          color: AppColors.textSecondary,
+        ),
+      ),
     );
   }
 

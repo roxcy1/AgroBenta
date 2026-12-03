@@ -21,6 +21,7 @@ import '../../support/notification_fakes.dart';
 import '../../support/push_fakes.dart';
 import '../../support/seller_listing_fakes.dart' show sellerListingListResponse;
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 class _MemoryAccountModeStore implements AccountModePreferenceStore {
   @override
@@ -475,4 +476,23 @@ void main() {
       expect(markedRead('n-stay'), isTrue);
     });
   }
+
+  testWidgets('the list lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await tapNotification(
+      tester,
+      notificationJson(
+        id: 'n-inquiry',
+        title: 'New inquiry about your Brahman Bull listing in Trinidad',
+        type: 'inquiry',
+        action: 'inquiry',
+        actionId: 3,
+        listingId: 12,
+      ),
+      taps: 0,
+      beforeTap: (WidgetTester tester) =>
+          expectLaysOutAcrossViewports(tester, settle: () => _settle(tester)),
+    );
+  });
 }

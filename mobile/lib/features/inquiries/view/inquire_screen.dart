@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -427,7 +428,9 @@ class _InquireScreenState extends State<InquireScreen> {
               padding: const EdgeInsets.all(AppSpacing.screenGutter),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(
+                    maxWidth: ContentWidth.reading,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: Column(

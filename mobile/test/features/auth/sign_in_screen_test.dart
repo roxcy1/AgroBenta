@@ -14,6 +14,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// Tests for the Log In screen's own behaviour.
 ///
@@ -472,5 +473,13 @@ void main() {
     await tester.pump();
 
     expect(handedBack, isTrue);
+  });
+
+  testWidgets('sign in lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpSignIn(tester, handler: (_) async => fail('no request expected'));
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

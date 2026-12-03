@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_input_border.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/listing.dart';
@@ -234,7 +235,9 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentWidth.wide,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -252,11 +255,19 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                           },
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        HomeHeroBanner(onExplore: widget.onBrowseMarketplace),
-                        const SizedBox(height: AppSpacing.lg),
-                        HomeCategories(
-                          onSelect: _selectCategory,
-                          onSeeAll: widget.onBrowseMarketplace,
+                        // Side by side on a tablet, stacked on a phone. Each
+                        // section pads itself, so the pair adds no gap.
+                        AdaptivePair(
+                          gap: 0,
+                          minPaneWidth: 340,
+                          stackedGap: AppSpacing.lg,
+                          first: HomeHeroBanner(
+                            onExplore: widget.onBrowseMarketplace,
+                          ),
+                          second: HomeCategories(
+                            onSelect: _selectCategory,
+                            onSeeAll: widget.onBrowseMarketplace,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         // Real completed-sale ranking, above Recent Listings.

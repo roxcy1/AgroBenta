@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
 import '../../support/seller_dashboard_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -200,5 +201,20 @@ void main() {
 
     expect(inquiries, isTrue);
     expect(transactionId, 42);
+  });
+
+  testWidgets('the history lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      handler: (_) async => sellerActivityResponse(
+        activities: <Map<String, dynamic>>[
+          sellerActivityJson(label: 'Offer accepted'),
+        ],
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }

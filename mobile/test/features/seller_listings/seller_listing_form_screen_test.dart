@@ -21,6 +21,7 @@ import '../../support/livestock_type_fakes.dart';
 import '../../support/seller_listing_fakes.dart';
 import '../../support/seller_listings_app_harness.dart';
 import '../../support/trinidad_location_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// A one-pixel PNG, so the composer preview has a real frame to decode.
 final Uint8List _pngBytes = base64Decode(
@@ -2284,5 +2285,13 @@ void main() {
       hasLength(2),
     );
     expect(find.byType(SellerListingFormScreen), findsNothing);
+  });
+
+  testWidgets('the form lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await openForm(tester, handler: emptyListHandler);
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }

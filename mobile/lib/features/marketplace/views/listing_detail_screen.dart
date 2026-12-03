@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/initials_avatar.dart';
@@ -36,16 +37,29 @@ class ListingDetailScreen extends StatelessWidget {
     // No app bar: the photo runs to the top of the screen and a round back
     // button floats over it, as in the approved design. The bottom inset is
     // reserved so the pinned action bar clears the system navigation area.
+    // On a tablet the gallery, details, action bar and back button share one
+    // centred column, so the buttons stay next to the details.
     return Scaffold(
-      body: Stack(
-        children: <Widget>[
-          SafeArea(top: false, child: _ListingDetailBody(listingId: listingId)),
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + AppSpacing.xs,
-            left: AppSpacing.sm,
-            child: const _FloatingBackButton(),
-          ),
-        ],
+      body: AdaptiveContent(
+        // Photos beside the details from the expanded width (see
+        // _DetailContent), one list-width column below it.
+        maxWidth: MediaQuery.sizeOf(context).width >= AppBreakpoints.expanded
+            ? ContentWidth.wide
+            : ContentWidth.list,
+        child: Stack(
+          children: <Widget>[
+            SafeArea(
+              top: false,
+              child: _ListingDetailBody(listingId: listingId),
+            ),
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + AppSpacing.xs,
+              // Clears a landscape notch as well as the status bar.
+              left: MediaQuery.paddingOf(context).left + AppSpacing.sm,
+              child: const _FloatingBackButton(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -139,7 +153,8 @@ class _DetailContent extends StatelessWidget {
 
   final Listing listing;
 
-  /// Gallery height. Fixed so the amount the panel overlaps is predictable.
+  /// Gallery height on a phone. Set per layout (not by the photo) so the
+  /// amount the panel overlaps is predictable.
   static const double _galleryHeight = 260;
 
   /// How far the details panel rides up over the gallery's lower edge.
@@ -147,28 +162,79 @@ class _DetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        Expanded(
-          child: SingleChildScrollView(
-            child: Stack(
-              children: <Widget>[
-                ListingPhotoCarousel(listing: listing, height: _galleryHeight),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth >= AppBreakpoints.expanded) {
+          // A tablet (or phone) in landscape: the photos at full height
+          // beside the details, instead of a short strip above a long
+          // column. The details scroll on their own, below the status bar,
+          // with the actions pinned under them.
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                flex: 11,
+                child: ListingPhotoCarousel(
+                  listing: listing,
+                  height: constraints.maxHeight,
+                ),
+              ),
+              Expanded(
+                flex: 9,
+                child: ColoredBox(
+                  color: AppColors.surface,
+                  child: Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: SafeArea(
+                          left: false,
+                          right: false,
+                          bottom: false,
+                          child: SingleChildScrollView(
+                            child: _DetailsPanel(listing: listing),
+                          ),
+                        ),
+                      ),
+                      _ActionBar(listing: listing),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        final double galleryHeight = adaptiveGalleryHeight(
+          constraints,
+          base: _galleryHeight,
+        );
+        return Column(
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                child: Stack(
                   children: <Widget>[
-                    // Transparent spacer: the panel begins this far down, so it
-                    // overhangs the last `_panelOverlap` pixels of the gallery.
-                    SizedBox(height: _galleryHeight - _panelOverlap),
-                    _DetailsPanel(listing: listing),
+                    ListingPhotoCarousel(
+                      listing: listing,
+                      height: galleryHeight,
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        // Transparent spacer: the panel begins this far down,
+                        // so it overhangs the last `_panelOverlap` pixels of
+                        // the gallery.
+                        SizedBox(height: galleryHeight - _panelOverlap),
+                        _DetailsPanel(listing: listing),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-        _ActionBar(listing: listing),
-      ],
+            _ActionBar(listing: listing),
+          ],
+        );
+      },
     );
   }
 }
@@ -269,9 +335,13 @@ class _SummarySection extends StatelessWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-              Text(
-                ' · Posted ${AppFormatters.formatRelative(listing.createdAt)}',
-                style: theme.textTheme.bodySmall,
+              // Flexible too, so on a narrow phone or with a large font the
+              // posted time wraps instead of overflowing the row.
+              Flexible(
+                child: Text(
+                  ' · Posted ${AppFormatters.formatRelative(listing.createdAt)}',
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
             ],
           ),

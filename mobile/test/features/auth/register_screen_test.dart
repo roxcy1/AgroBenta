@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// Tests for the Create Account screen's own behaviour.
 ///
@@ -371,5 +372,16 @@ void main() {
       isTrue,
       reason: 'confirmation visibility is independent',
     );
+  });
+
+  testWidgets('registration lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpRegister(
+      tester,
+      handler: (_) async => fail('no request expected'),
+    );
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

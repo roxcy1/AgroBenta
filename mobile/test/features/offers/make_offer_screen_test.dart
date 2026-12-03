@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import '../../support/auth_fakes.dart';
 import '../../support/marketplace_fakes.dart';
 import '../../support/offer_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// A date that is always after the form's "tomorrow" floor, so the
 /// expired-preference fallback never fires. Built from the wall clock rather
@@ -157,5 +158,13 @@ void main() {
     expect(post.body['proposed_pickup_date'], isoDate(pickup));
 
     expect(find.text('Offer sent'), findsOneWidget);
+  });
+
+  testWidgets('the form lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpForm(tester, handler: (_) async => offerCreatedResponse());
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }

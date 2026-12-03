@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/listing.dart';
@@ -183,42 +184,47 @@ class SellerListingsEmptyState extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.screenGutter),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              isFiltered
-                  ? Icons.search_off_outlined
-                  : Icons.add_business_outlined,
-              size: 40,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              isFiltered ? 'No listings match' : 'No listings yet',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              isFiltered
-                  ? 'Try a different search, or clear the status filter.'
-                  : 'No listings yet — Create your first listing',
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (isFiltered && onClear != null)
-              OutlinedButton(
-                onPressed: onClear,
-                child: const Text('Clear search and filter'),
-              )
-            else
-              FilledButton(
-                onPressed: onCreate,
-                child: const Text('Create a listing'),
+        // A phone is narrower; on a tablet the message and its button
+        // keep a form's width instead of a full-width bar.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ContentWidth.form),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                isFiltered
+                    ? Icons.search_off_outlined
+                    : Icons.add_business_outlined,
+                size: 40,
+                color: AppColors.textSecondary,
               ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                isFiltered ? 'No listings match' : 'No listings yet',
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                isFiltered
+                    ? 'Try a different search, or clear the status filter.'
+                    : 'No listings yet — Create your first listing',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (isFiltered && onClear != null)
+                OutlinedButton(
+                  onPressed: onClear,
+                  child: const Text('Clear search and filter'),
+                )
+              else
+                FilledButton(
+                  onPressed: onCreate,
+                  child: const Text('Create a listing'),
+                ),
+            ],
+          ),
         ),
       ),
     );

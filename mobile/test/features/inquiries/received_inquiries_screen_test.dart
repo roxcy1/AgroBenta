@@ -22,6 +22,7 @@ import '../../support/inquiry_fakes.dart';
 import '../../support/messaging_fakes.dart';
 import '../../support/marketplace_fakes.dart';
 import '../../support/offer_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -362,5 +363,18 @@ void main() {
     );
 
     expect(find.text('Open conversation'), findsNothing);
+  });
+
+  testWidgets('the inbox lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      (_) async => sellerInquiryListResponse(
+        inquiries: <Map<String, dynamic>>[sellerInquiryJson()],
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/transaction.dart';
@@ -118,31 +119,34 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Transactions')),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenGutter,
-                AppSpacing.md,
-                AppSpacing.screenGutter,
-                AppSpacing.xs,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.wide,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenGutter,
+                  AppSpacing.md,
+                  AppSpacing.screenGutter,
+                  AppSpacing.xs,
+                ),
+                child: Text(sectionTitle, style: theme.textTheme.titleLarge),
               ),
-              child: Text(sectionTitle, style: theme.textTheme.titleLarge),
-            ),
-            TransactionFilterBar(selected: _filter, onSelected: _select),
-            const SizedBox(height: AppSpacing.xs),
-            Expanded(
-              child: TransactionsTab(
-                // One live list at a time. The controllers keep the loaded
-                // pages, so switching back shows them immediately.
-                key: ValueKey<TransactionsFilter>(_filter),
-                controller: _controllers[_filter]!,
-                filter: _filter,
-                role: widget.role,
+              TransactionFilterBar(selected: _filter, onSelected: _select),
+              const SizedBox(height: AppSpacing.xs),
+              Expanded(
+                child: TransactionsTab(
+                  // One live list at a time. The controllers keep the loaded
+                  // pages, so switching back shows them immediately.
+                  key: ValueKey<TransactionsFilter>(_filter),
+                  controller: _controllers[_filter]!,
+                  filter: _filter,
+                  role: widget.role,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

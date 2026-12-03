@@ -34,6 +34,7 @@ import '../../support/notification_fakes.dart';
 import '../../support/seller_verification_app_harness.dart';
 import '../../support/trinidad_location_fakes.dart';
 import '../../support/app_update_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// The profile screen, which is where sign-out lives since it left the Home
 /// screen. The auth controller is exercised through the real repository and a
@@ -1723,4 +1724,31 @@ void main() {
       expect(requests[2].body['current_password'], 'correct');
     },
   );
+
+  testWidgets('the profile lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpProfile(
+      tester,
+      handler: (_) async =>
+          http.Response(jsonEncode(successEnvelope(data: userJson())), 200),
+    );
+
+    await expectLaysOutAcrossViewports(tester);
+  });
+
+  testWidgets('the address editor lays out on every size, keyboard included', (
+    WidgetTester tester,
+  ) async {
+    await pumpProfile(
+      tester,
+      handler: (_) async =>
+          http.Response(jsonEncode(successEnvelope(data: userJson())), 200),
+    );
+    tester.widget<InkWell>(find.byKey(profileAddressTileKey)).onTap!();
+    await tester.pumpAndSettle();
+    expect(find.text('Edit address'), findsOneWidget);
+
+    await expectLaysOutAcrossViewports(tester);
+  });
 }

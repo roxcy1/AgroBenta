@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_input_border.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -252,6 +253,9 @@ class _MakeOfferScreenState extends State<MakeOfferScreen> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Offer sent'),
         content: Text(
           '$amount is now visible to $buyerLabel in your conversation. '
@@ -283,239 +287,260 @@ class _MakeOfferScreenState extends State<MakeOfferScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Make an Offer')),
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (BuildContext context, Widget? child) {
-            final MakeOfferState state = _controller.state;
-            final bool canSubmit =
-                widget.listingId != null &&
-                !state.isSubmitting &&
-                !widget.inventoryReconciliationRequired &&
-                !state.inventoryReconciliationRequired &&
-                !state.listingUnavailable &&
-                _maximumProposedQuantity > 0 &&
-                _proposedQuantity <= _maximumProposedQuantity;
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.reading,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final MakeOfferState state = _controller.state;
+              final bool canSubmit =
+                  widget.listingId != null &&
+                  !state.isSubmitting &&
+                  !widget.inventoryReconciliationRequired &&
+                  !state.inventoryReconciliationRequired &&
+                  !state.listingUnavailable &&
+                  _maximumProposedQuantity > 0 &&
+                  _proposedQuantity <= _maximumProposedQuantity;
 
-            return ListView(
-              padding: const EdgeInsets.all(AppSpacing.screenGutter),
-              children: <Widget>[
-                if (widget.inventoryReconciliationRequired ||
-                    state.inventoryReconciliationRequired) ...<Widget>[
-                  const NoticeBanner(
-                    accent: AppColors.warning,
-                    icon: Icons.inventory_2_outlined,
-                    message: 'Inventory reconciliation is required. You cannot make an offer yet.',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ] else if (state.listingUnavailable ||
-                    (state.refreshedAvailableQuantity == 0)) ...<Widget>[
-                  const NoticeBanner(
-                    accent: AppColors.warning,
-                    icon: Icons.inventory_2_outlined,
-                    message: 'This listing is no longer available for offers.',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ] else if (state.refreshedAvailableQuantity != null &&
-                    _proposedQuantity > _maximumProposedQuantity) ...<Widget>[
-                  NoticeBanner(
-                    accent: AppColors.warning,
-                    icon: Icons.info_outline,
-                    message: 'Only ${state.refreshedAvailableQuantity} animals remain. Reduce the offer quantity to continue.',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        _ListingPhoto(url: widget.photoUrl),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                listingLabel,
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                buyerLabel,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.textSecondary,
+              return ListView(
+                padding: const EdgeInsets.all(AppSpacing.screenGutter),
+                children: <Widget>[
+                  if (widget.inventoryReconciliationRequired ||
+                      state.inventoryReconciliationRequired) ...<Widget>[
+                    const NoticeBanner(
+                      accent: AppColors.warning,
+                      icon: Icons.inventory_2_outlined,
+                      message:
+                          'Inventory reconciliation is required. You cannot make an offer yet.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ] else if (state.listingUnavailable ||
+                      (state.refreshedAvailableQuantity == 0)) ...<Widget>[
+                    const NoticeBanner(
+                      accent: AppColors.warning,
+                      icon: Icons.inventory_2_outlined,
+                      message:
+                          'This listing is no longer available for offers.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ] else if (state.refreshedAvailableQuantity != null &&
+                      _proposedQuantity > _maximumProposedQuantity) ...<Widget>[
+                    NoticeBanner(
+                      accent: AppColors.warning,
+                      icon: Icons.info_outline,
+                      message:
+                          'Only ${state.refreshedAvailableQuantity} animals remain. Reduce the offer quantity to continue.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          _ListingPhoto(url: widget.photoUrl),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  listingLabel,
+                                  style: theme.textTheme.titleMedium,
                                 ),
-                              ),
-                              if (askingPrice != null) ...<Widget>[
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Listed price: $askingPrice',
+                                  buyerLabel,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
+                                if (askingPrice != null) ...<Widget>[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Listed price: $askingPrice',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Agreed quantity', style: theme.textTheme.titleSmall),
-                const SizedBox(height: AppSpacing.xs),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            '$_proposedQuantity ${_proposedQuantity == 1 ? 'animal' : 'animals'}',
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Reduce quantity',
-                          onPressed: state.isSubmitting || _proposedQuantity <= 1
-                              ? null
-                              : () => setState(() => _proposedQuantity--),
-                          icon: const Icon(Icons.remove_circle_outline),
-                        ),
-                        IconButton(
-                          tooltip: 'Increase quantity',
-                          onPressed: state.isSubmitting ||
-                                  _proposedQuantity >= _maximumProposedQuantity
-                              ? null
-                              : () => setState(() => _proposedQuantity++),
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Text(
-                  'Buyer requested ${widget.requestedQuantity}. You can offer no more than requested or currently available stock.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text('Total offer amount', style: theme.textTheme.titleSmall),
-                const SizedBox(height: AppSpacing.xs),
-                TextField(
-                  controller: _amount,
-                  autofocus: true,
-                  enabled: !state.isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    prefixText: '₱ ',
-                    hintText: '0.00',
-                    contentPadding: AppInputs.plainPadding,
-                    errorText: state.amountErrorMessage,
-                    helperText:
-                        'Total for $_proposedQuantity ${_proposedQuantity == 1 ? 'animal' : 'animals'}. The listing\'s asking price is per head and remains unchanged.',
-                    helperMaxLines: 2,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _TermRow(
-                  label: 'Pickup date',
-                  value: _pickupDate == null
-                      ? 'Buyer did not choose one'
-                      : AppFormatters.formatDate(_pickupDate),
-                  onPressed: state.isSubmitting ? null : _pickDate,
-                  changed: _pickupChanged,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<InquiryPaymentMethod>(
-                  icon: const FieldDropdownIcon(),
-                  initialValue: _paymentMethod,
-                  decoration: const InputDecoration(
-                    label: FieldLabel('Payment method'),
-                  ),
-                  items: InquiryPaymentMethod.values
-                      .map(
-                        (InquiryPaymentMethod method) =>
-                            DropdownMenuItem<InquiryPaymentMethod>(
-                              value: method,
-                              child: Text(method.label),
                             ),
-                      )
-                      .toList(growable: false),
-                  onChanged: state.isSubmitting
-                      ? null
-                      : (InquiryPaymentMethod? value) =>
-                            setState(() => _paymentMethod = value),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<InquiryCollectionMethod>(
-                  icon: const FieldDropdownIcon(),
-                  initialValue: _collectionMethod,
-                  decoration: const InputDecoration(
-                    label: FieldLabel('Collection method'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  items: InquiryCollectionMethod.values
-                      .map(
-                        (InquiryCollectionMethod method) =>
-                            DropdownMenuItem<InquiryCollectionMethod>(
-                              value: method,
-                              child: Text(method.label),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('Agreed quantity', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: AppSpacing.xs),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              '$_proposedQuantity ${_proposedQuantity == 1 ? 'animal' : 'animals'}',
+                              style: theme.textTheme.titleMedium,
                             ),
-                      )
-                      .toList(growable: false),
-                  onChanged: state.isSubmitting
-                      ? null
-                      : (InquiryCollectionMethod? value) =>
-                            setState(() => _collectionMethod = value),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _note,
-                  enabled: !state.isSubmitting,
-                  maxLength: 500,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    label: FieldLabel('Note (optional)'),
-                    hintText:
-                        'Anything the buyer should know about this offer.',
+                          ),
+                          IconButton(
+                            tooltip: 'Reduce quantity',
+                            onPressed:
+                                state.isSubmitting || _proposedQuantity <= 1
+                                ? null
+                                : () => setState(() => _proposedQuantity--),
+                            icon: const Icon(Icons.remove_circle_outline),
+                          ),
+                          IconButton(
+                            tooltip: 'Increase quantity',
+                            onPressed:
+                                state.isSubmitting ||
+                                    _proposedQuantity >=
+                                        _maximumProposedQuantity
+                                ? null
+                                : () => setState(() => _proposedQuantity++),
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                if (state.errorMessage != null &&
-                    state.amountErrorMessage == null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
                   Text(
-                    state.errorMessage!,
+                    'Buyer requested ${widget.requestedQuantity}. You can offer no more than requested or currently available stock.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.error,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text('Total offer amount', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: AppSpacing.xs),
+                  TextField(
+                    controller: _amount,
+                    autofocus: true,
+                    enabled: !state.isSubmitting,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      prefixText: '₱ ',
+                      hintText: '0.00',
+                      contentPadding: AppInputs.plainPadding,
+                      errorText: state.amountErrorMessage,
+                      helperText:
+                          'Total for $_proposedQuantity ${_proposedQuantity == 1 ? 'animal' : 'animals'}. The listing\'s asking price is per head and remains unchanged.',
+                      helperMaxLines: 2,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _TermRow(
+                    label: 'Pickup date',
+                    value: _pickupDate == null
+                        ? 'Buyer did not choose one'
+                        : AppFormatters.formatDate(_pickupDate),
+                    onPressed: state.isSubmitting ? null : _pickDate,
+                    changed: _pickupChanged,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<InquiryPaymentMethod>(
+                    icon: const FieldDropdownIcon(),
+                    // Fill the field and ellipsize, so a long method name never
+                    // overflows a narrow phone.
+                    isExpanded: true,
+                    initialValue: _paymentMethod,
+                    decoration: const InputDecoration(
+                      label: FieldLabel('Payment method'),
+                    ),
+                    items: InquiryPaymentMethod.values
+                        .map(
+                          (InquiryPaymentMethod method) =>
+                              DropdownMenuItem<InquiryPaymentMethod>(
+                                value: method,
+                                child: Text(
+                                  method.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                        )
+                        .toList(growable: false),
+                    onChanged: state.isSubmitting
+                        ? null
+                        : (InquiryPaymentMethod? value) =>
+                              setState(() => _paymentMethod = value),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<InquiryCollectionMethod>(
+                    icon: const FieldDropdownIcon(),
+                    // Fill the field and ellipsize, so a long method name never
+                    // overflows a narrow phone.
+                    isExpanded: true,
+                    initialValue: _collectionMethod,
+                    decoration: const InputDecoration(
+                      label: FieldLabel('Collection method'),
+                    ),
+                    items: InquiryCollectionMethod.values
+                        .map(
+                          (InquiryCollectionMethod method) =>
+                              DropdownMenuItem<InquiryCollectionMethod>(
+                                value: method,
+                                child: Text(
+                                  method.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                        )
+                        .toList(growable: false),
+                    onChanged: state.isSubmitting
+                        ? null
+                        : (InquiryCollectionMethod? value) =>
+                              setState(() => _collectionMethod = value),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _note,
+                    enabled: !state.isSubmitting,
+                    maxLength: 500,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      label: FieldLabel('Note (optional)'),
+                      hintText:
+                          'Anything the buyer should know about this offer.',
+                    ),
+                  ),
+                  if (state.errorMessage != null &&
+                      state.amountErrorMessage == null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      state.errorMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl),
+                  SizedBox(
+                    height: AppSizes.controlHeight,
+                    child: FilledButton(
+                      onPressed: canSubmit ? _submit : null,
+                      child: state.isSubmitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Send offer'),
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.xl),
-                SizedBox(
-                  height: AppSizes.controlHeight,
-                  child: FilledButton(
-                    onPressed: canSubmit ? _submit : null,
-                    child: state.isSubmitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Send offer'),
-                  ),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

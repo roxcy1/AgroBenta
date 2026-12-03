@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
+
 import '../../../models/conversation.dart';
 import '../../../models/listing.dart';
 import '../../../models/transaction.dart';
@@ -203,7 +205,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(
+                    maxWidth: ContentWidth.wide,
+                  ),
                   child: SellerDashboardView(
                     onAddListing: addListing,
                     inquiriesRepository: InquiryScope.readOf(context),

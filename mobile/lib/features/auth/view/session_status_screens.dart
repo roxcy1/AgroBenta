@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../state/auth_controller.dart';
 import '../state/auth_scope.dart';
@@ -63,7 +64,7 @@ class RestoreFailedScreen extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.screenGutter),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: ContentWidth.form),
               child: Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),

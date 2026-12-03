@@ -208,10 +208,7 @@ void main() {
 }
 
 Future<void> _openProfile(WidgetTester tester) async {
-  final Finder destination = find.widgetWithText(
-    NavigationDestination,
-    'Profile',
-  );
+  final Finder destination = _destination('Profile');
   await tester.ensureVisible(destination);
   await tester.tap(destination);
   await _settle(tester);
@@ -235,8 +232,17 @@ Future<void> _login(WidgetTester tester, String email) async {
   await _settle(tester);
 }
 
+/// A shell tab, in the bottom bar on a phone or the side rail on a wider
+/// screen: the session behaviour under test is the same in either.
+Finder _destination(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (Widget widget) => widget is NavigationBar || widget is NavigationRail,
+  ),
+  matching: find.text(label),
+);
+
 Future<void> _tapDestination(WidgetTester tester, String label) async {
-  final Finder destination = find.widgetWithText(NavigationDestination, label);
+  final Finder destination = _destination(label);
   await tester.ensureVisible(destination);
   await tester.tap(destination);
   await tester.pump(const Duration(milliseconds: 50));

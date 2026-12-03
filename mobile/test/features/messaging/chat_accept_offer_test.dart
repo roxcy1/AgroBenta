@@ -7,6 +7,7 @@ import 'package:agrobenta_mobile/features/inquiries/state/inquiry_scope.dart';
 import 'package:agrobenta_mobile/features/messaging/state/conversations_controller.dart';
 import 'package:agrobenta_mobile/features/messaging/state/messaging_scope.dart';
 import 'package:agrobenta_mobile/features/messaging/view/chat_screen.dart';
+import 'package:agrobenta_mobile/features/messaging/widgets/chat_input_bar.dart';
 import 'package:agrobenta_mobile/features/offers/state/offer_scope.dart';
 import 'package:agrobenta_mobile/features/transactions/state/transaction_scope.dart';
 import 'package:agrobenta_mobile/features/user_reports/state/user_report_scope.dart';
@@ -27,6 +28,7 @@ import '../../support/messaging_fakes.dart';
 import '../../support/offer_fakes.dart';
 import '../../support/transaction_fakes.dart';
 import '../../support/user_report_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// Accepting an offer creates a real pending transaction in one request, so the
 /// buyer is asked to confirm first, as they are for Decline and Withdraw. A
@@ -275,5 +277,50 @@ void main() {
     expect(find.byType(ReportUserScreen), findsOneWidget);
     expect(find.text('Reported user'), findsOneWidget);
     expect(find.text('Rizal Farms'), findsWidgets);
+  });
+
+  testWidgets('the chat lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpBuyerChat(tester, counterpartVerified: true);
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
+  });
+
+  testWidgets('the input bar stays on the bottom edge, keyboard or not', (
+    WidgetTester tester,
+  ) async {
+    // The thread takes every pixel the offer panel leaves: no gap opens
+    // under the input bar, and the keyboard never pushes it off screen.
+    await pumpBuyerChat(tester, counterpartVerified: true);
+    await useAppFont(tester);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.view.devicePixelRatio = 1;
+
+    for (final ResponsiveViewport viewport in responsiveViewports) {
+      tester.view.physicalSize = viewport.size;
+      tester.view.viewInsets = FakeViewPadding(bottom: viewport.keyboardHeight);
+      tester.platformDispatcher.textScaleFactorTestValue = viewport.textScale;
+      await settle(tester);
+
+      expect(
+        tester.getBottomLeft(find.byType(ChatInputBar)).dy,
+        moreOrLessEquals(viewport.size.height - viewport.keyboardHeight),
+        reason: '$viewport',
+      );
+      expect(tester.takeException(), isNull, reason: '$viewport');
+    }
+  });
+
+  testWidgets('the counterpart sheet lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpBuyerChat(tester, counterpartVerified: true);
+    await tester.tap(find.text('Rizal Farms'));
+    await settle(tester);
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

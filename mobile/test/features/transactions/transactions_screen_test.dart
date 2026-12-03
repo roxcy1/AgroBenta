@@ -4,12 +4,14 @@ import 'package:agrobenta_mobile/features/transactions/views/transaction_detail_
 import 'package:agrobenta_mobile/features/transactions/views/transactions_screen.dart';
 import 'package:agrobenta_mobile/models/transaction.dart';
 import 'package:agrobenta_mobile/repositories/transaction_repository.dart';
+import 'package:agrobenta_mobile/features/transactions/widgets/transaction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -391,5 +393,53 @@ void main() {
     rebuild(() => active = true);
     await settle(tester);
     expect(calls, 2);
+  });
+
+  testWidgets('the list lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      (_) async => transactionListResponse(
+        transactions: <Map<String, dynamic>>[
+          transactionJson(
+            id: 11,
+            role: 'seller',
+            totalAmount: '1250000.00',
+            counterparty: transactionCounterpartyJson(
+              name: 'Rizal Farms and Livestock Trading Cooperative',
+              email: 'ben@example.test',
+            ),
+          ),
+          transactionJson(id: 12, status: 'completed'),
+        ],
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
+  });
+
+  testWidgets('cards share a row on a tablet and stack on a phone', (
+    WidgetTester tester,
+  ) async {
+    Future<void> pumpAt(Size surface) => pumpScreen(
+      tester,
+      (_) async => transactionListResponse(
+        transactions: <Map<String, dynamic>>[
+          transactionJson(id: 11),
+          transactionJson(id: 12),
+        ],
+      ),
+      surface: surface,
+    );
+
+    await pumpAt(const Size(1180, 820));
+    Offset card(int i) => tester.getTopLeft(find.byType(TransactionCard).at(i));
+    expect(card(1).dy, card(0).dy, reason: 'one row on a tablet');
+    expect(card(1).dx, greaterThan(card(0).dx));
+
+    await pumpAt(const Size(390, 844));
+    expect(card(1).dy, greaterThan(card(0).dy), reason: 'stacked on a phone');
+    expect(card(1).dx, card(0).dx);
   });
 }
