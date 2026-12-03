@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../models/seller_activity.dart';
+import '../../../models/transaction.dart';
 
 /// One row in a seller activity feed (Seller Home and All Activities).
 ///
@@ -44,11 +45,44 @@ class SellerActivityTile extends StatelessWidget {
     return Icons.circle_outlined;
   }
 
+  static final RegExp _snakeCase = RegExp(r'\b[a-z]+(?:_[a-z]+)+\b');
+
+  /// The server's label, or a readable form of the raw action when the
+  /// server fell back to it (an action its label table does not know).
+  static String labelFor(SellerActivity activity) {
+    final String label = activity.label.trim();
+    if (label.isEmpty || RegExp(r'^[a-z]+(?:_[a-z]+)+$').hasMatch(label)) {
+      final String words = (label.isEmpty ? activity.action : label).replaceAll(
+        '_',
+        ' ',
+      );
+      return words.isEmpty
+          ? 'Activity'
+          : '${words[0].toUpperCase()}${words.substring(1)}';
+    }
+    return label;
+  }
+
+  /// The stored description with raw status values made readable, e.g.
+  /// "moved to picked_up." → "moved to Picked Up.". Known fulfillment stages
+  /// use the app's existing labels; any other snake_case token is spaced out.
+  static String? descriptionFor(SellerActivity activity) {
+    final String? description = activity.description?.trim();
+    if (description == null || description.isEmpty) {
+      return null;
+    }
+    return description.replaceAllMapped(_snakeCase, (Match match) {
+      final String token = match.group(0)!;
+      return TransactionFulfillmentStatus.tryFromValue(token)?.label ??
+          token.replaceAll('_', ' ');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String timestamp = AppFormatters.formatRelative(activity.createdAt);
-    final String? description = activity.description;
+    final String? description = descriptionFor(activity);
 
     final Widget content = Padding(
       padding: EdgeInsets.symmetric(
@@ -81,15 +115,14 @@ class SellerActivityTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  activity.label,
+                  labelFor(activity),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (description != null &&
-                    description.trim().isNotEmpty) ...<Widget>[
+                if (description != null) ...<Widget>[
                   const SizedBox(height: 2),
                   Text(
                     description,

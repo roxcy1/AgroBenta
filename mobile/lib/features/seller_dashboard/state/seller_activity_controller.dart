@@ -60,16 +60,20 @@ class SellerActivityController extends ChangeNotifier {
 
   Future<void> retry() => _fetch();
 
-  Future<void> refresh() => _fetch();
+  /// Re-queries while the loaded rows stay on screen; a failure keeps them.
+  Future<void> refresh() => _fetch(keepResults: true);
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({bool keepResults = false}) async {
     if (_loading) {
       return;
     }
     _loading = true;
-    _set(
-      const SellerActivityState(status: SellerActivityStatus.loading),
-    );
+    // A pull-to-refresh with rows on screen must not blank the section.
+    final bool keep =
+        keepResults && _state.status == SellerActivityStatus.ready;
+    if (!keep) {
+      _set(const SellerActivityState(status: SellerActivityStatus.loading));
+    }
 
     try {
       final List<SellerActivity> activities = await _repository.latest(
@@ -87,7 +91,7 @@ class SellerActivityController extends ChangeNotifier {
         ),
       );
     } on ApiException catch (error) {
-      if (_disposed) {
+      if (_disposed || keep) {
         return;
       }
       _set(
@@ -97,7 +101,7 @@ class SellerActivityController extends ChangeNotifier {
         ),
       );
     } on Object {
-      if (_disposed) {
+      if (_disposed || keep) {
         return;
       }
       _set(

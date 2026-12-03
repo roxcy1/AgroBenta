@@ -176,6 +176,42 @@ void main() {
       expect(recorded, hasLength(2));
     });
 
+    test('refresh keeps the rows on screen and through a failure', () async {
+      final List<http.Response Function()> responses = <http.Response Function()>[
+        () => sellerActivityResponse(
+          activities: <Map<String, dynamic>>[sellerActivityJson()],
+        ),
+        () => sellerActivityResponse(statusCode: 500),
+      ];
+      final SellerActivityController controller = SellerActivityController(
+        repository((_) async => responses.removeAt(0)()),
+      );
+      addTearDown(controller.dispose);
+      await controller.load();
+
+      final List<SellerActivityStatus> seen = <SellerActivityStatus>[];
+      controller.addListener(() => seen.add(controller.state.status));
+      await controller.refresh();
+
+      expect(seen, isNot(contains(SellerActivityStatus.loading)));
+      expect(controller.state.status, SellerActivityStatus.ready);
+      expect(controller.state.activities, hasLength(1));
+    });
+
+    test('retry after a failed first load still shows loading', () async {
+      final SellerActivityController controller = SellerActivityController(
+        repository((_) async => sellerActivityResponse(statusCode: 500)),
+      );
+      addTearDown(controller.dispose);
+      await controller.load();
+      expect(controller.state.status, SellerActivityStatus.failed);
+
+      final Future<void> retry = controller.retry();
+      expect(controller.state.status, SellerActivityStatus.loading);
+      await retry;
+      expect(controller.state.status, SellerActivityStatus.failed);
+    });
+
     test('repeated load calls never duplicate the request', () async {
       final Completer<http.Response> pending = Completer<http.Response>();
       final SellerActivityController controller = SellerActivityController(
