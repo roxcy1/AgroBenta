@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -143,7 +144,7 @@ void main() {
   Finder locationBarangayDropdown() => find.byKey(trinidadBarangayFieldKey);
 
   Finder genderDropdown() => find.ancestor(
-    of: find.text('Gender'),
+    of: find.text('Sex'),
     matching: find.byType(DropdownButtonFormField<String>),
   );
 
@@ -280,6 +281,7 @@ void main() {
     await selectBreed(tester, 'Brahman');
     await tester.enterText(field('Age'), '2');
     await selectAgeUnit(tester, 'Year');
+    await selectGender(tester, 'Male');
     await tester.enterText(field('Weight'), weight);
     await selectWeightUnit(tester, weightUnit);
     await tester.pump();
@@ -296,13 +298,10 @@ void main() {
         street: 'Purok 3',
       );
     } else {
-      // The gender field is below the location selector. Selecting a location
-      // scrolls the Details step into view; without one, do the same here so
-      // the gender dropdown is reachable.
+      // Bring the lower Details controls into view before opening AI guidance.
       await tester.drag(find.byType(Stepper), const Offset(0, -250));
       await tester.pumpAndSettle();
     }
-    await selectGender(tester, 'Male');
     await tester.pump();
   }
 
@@ -316,6 +315,7 @@ void main() {
     await selectLivestockType(tester, 'Cattle');
     await tester.enterText(field('Age'), '2');
     await selectAgeUnit(tester, 'Year');
+    await selectGender(tester, 'Male');
     await tester.enterText(field('Weight'), '500');
     await selectWeightUnit(tester, 'Kilograms');
     await tester.pump();
@@ -344,6 +344,58 @@ void main() {
     expect(find.text('Info'), findsNothing);
     expect(find.text('Details'), findsOneWidget);
     expect(find.text('Review'), findsOneWidget);
+  });
+
+  testWidgets('Information fields follow the requested sequence', (
+    WidgetTester tester,
+  ) async {
+    await openForm(tester, handler: emptyListHandler);
+    await selectLivestockType(tester, 'Cattle');
+    await selectBreed(tester, 'Brahman');
+
+    final List<Finder> orderedFields = <Finder>[
+      livestockTypeDropdown(),
+      breedDropdown(),
+      genderDropdown(),
+      field('Age'),
+      ageInformationDropdown(),
+      field('Weight'),
+      weightInformationDropdown(),
+      find.text('Photos'),
+    ];
+    final List<double> topPositions = orderedFields
+        .map((Finder finder) => tester.getTopLeft(finder).dy)
+        .toList(growable: false);
+
+    for (int index = 1; index < topPositions.length; index++) {
+      expect(topPositions[index], greaterThan(topPositions[index - 1]));
+    }
+  });
+
+  testWidgets('Details sections are grouped in the requested order', (
+    WidgetTester tester,
+  ) async {
+    await openForm(tester, handler: emptyListHandler);
+    await selectLivestockType(tester, 'Cattle');
+    await tester.enterText(field('Age'), '2');
+    await selectAgeUnit(tester, 'Year');
+    await selectGender(tester, 'Male');
+    await tester.enterText(field('Weight'), '500');
+    await selectWeightUnit(tester, 'Kilograms');
+    await tapContinue(tester);
+
+    final List<String> titles = <String>[
+      'Pricing',
+      'Livestock Location',
+      'Health Information',
+      'Additional Information',
+    ];
+    final List<double> topPositions = titles
+        .map((String title) => tester.getTopLeft(find.text(title)).dy)
+        .toList(growable: false);
+    for (int index = 1; index < topPositions.length; index++) {
+      expect(topPositions[index], greaterThan(topPositions[index - 1]));
+    }
   });
 
   testWidgets('shows no validation errors before a field is touched', (
@@ -419,6 +471,7 @@ void main() {
     await selectBreed(tester, 'Brahman');
     await tester.enterText(field('Age'), '2');
     await selectAgeUnit(tester, 'Year');
+    await selectGender(tester, 'Male');
     await selectOption(tester, ageInformationDropdown(), 'Estimated');
     await tester.enterText(field('Weight'), '500');
     await selectWeightUnit(tester, 'Kilograms');
@@ -429,7 +482,6 @@ void main() {
     await tester.enterText(field('Total Animals in This Listing'), '1');
     await tester.enterText(field('Asking Price (₱) — Per Head'), '42500');
     await selectListingLocation(tester, barangay: 'Banlasan');
-    await selectGender(tester, 'Male');
     await tester.pump();
 
     await tapAiButton(tester);
@@ -558,6 +610,42 @@ void main() {
     expect(find.text('Pounds'), findsOneWidget);
   });
 
+  testWidgets('editing a restored draft reviews and submits relocated Sex', (
+    WidgetTester tester,
+  ) async {
+    final Listing draft = Listing.fromJson(
+      listingJson(id: 42, status: 'draft', gender: 'female'),
+    );
+    final List<RecordedRequest> requests = await pumpEditForm(
+      tester,
+      listing: draft,
+      handler: (RecordedRequest request) async {
+        if (request.method == 'PATCH' &&
+            request.apiPath == '/seller/listings/42') {
+          return sellerListingResponse(
+            listing: listingJson(id: 42, status: 'draft', gender: 'female'),
+          );
+        }
+        return sellerListingListResponse();
+      },
+    );
+
+    expect(find.text('Female'), findsOneWidget);
+    await tapContinue(tester);
+    await tapContinue(tester);
+    expect(find.text('Female'), findsOneWidget);
+    await tapFormControl(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
+    await settleSellerListings(tester);
+
+    final RecordedRequest patch = requests.singleWhere(
+      (RecordedRequest request) => request.method == 'PATCH',
+    );
+    expect(patch.body['gender'], 'female');
+  });
+
   testWidgets('offers Day and applies the 9,125-day age limit', (
     WidgetTester tester,
   ) async {
@@ -628,6 +716,7 @@ void main() {
     await selectBreed(tester, 'Brahman');
     await tester.enterText(field('Age'), '5');
     await selectAgeUnit(tester, 'Year');
+    await selectOption(tester, genderDropdown(), 'Female');
     await tester.enterText(field('Weight'), '350');
     await selectOption(tester, weightUnitDropdown(), 'Kilograms');
     await tapContinue(tester);
@@ -639,14 +728,13 @@ void main() {
       barangay: 'Banlasan',
       street: 'Purok 3',
     );
-    await selectOption(tester, genderDropdown(), 'Female');
     await tapContinue(tester);
     expect(currentStep(tester), 2);
 
     expect(find.text('Cattle'), findsOneWidget);
     expect(find.text('Brahman'), findsOneWidget);
     expect(find.text('5 year'), findsOneWidget);
-    expect(find.text('female'), findsOneWidget);
+    expect(find.text('Female'), findsOneWidget);
     expect(find.text('350 kg'), findsOneWidget);
     expect(find.text('2'), findsWidgets);
     expect(find.text('₱ 42500'), findsOneWidget);
@@ -683,14 +771,16 @@ void main() {
 
     await tester.enterText(field('Asking Price (₱) — Per Head'), '50000');
     await selectListingLocation(tester, barangay: 'Bongbong');
+    await tapFormControl(tester, find.widgetWithText(OutlinedButton, 'Back'));
     await selectOption(tester, genderDropdown(), 'Male');
+    await tapContinue(tester);
     await tapContinue(tester);
 
     expect(currentStep(tester), 2);
     expect(find.text('Cattle'), findsOneWidget);
     expect(find.text('Brahman'), findsOneWidget);
     expect(find.text('5 year'), findsOneWidget);
-    expect(find.text('male'), findsOneWidget);
+    expect(find.text('Male'), findsOneWidget);
     expect(find.text('350 kg'), findsOneWidget);
     expect(find.text('₱ 50000'), findsOneWidget);
     expect(
@@ -747,6 +837,8 @@ void main() {
     expect(posts.single.body['age_value'], 2);
     expect(posts.single.body['age_unit'], 'year');
     expect(posts.single.body['age_information'], 'known');
+    expect(posts.single.body.containsKey('gender'), isFalse);
+    expect(posts.single.body.containsKey('breed'), isFalse);
     expect(posts.single.body['weight_value'], '500');
     expect(posts.single.body['weight_unit'], 'kg');
     expect(posts.single.body['weight_information'], 'measured');
@@ -1285,6 +1377,7 @@ void main() {
     );
 
     await fillSuggestionInputs(tester, askingPrice: null, barangay: null);
+    expect(tester.widget<OutlinedButton>(aiButton()).onPressed, isNotNull);
     await tapAiButton(tester);
     await settleSellerListings(tester, frames: 14);
 
@@ -1360,16 +1453,97 @@ void main() {
     await selectWeightUnit(tester, 'Kilograms');
     await tester.pump();
     await tapContinue(tester);
-    await tapAiButton(tester);
     await tester.pump();
 
     expect(
       find.text('Choose a supported breed before requesting a price.'),
       findsOneWidget,
     );
+    expect(tester.widget<OutlinedButton>(aiButton()).onPressed, isNull);
     expect(
       harness.recorded.where((RecordedRequest r) => r.method == 'POST'),
       isEmpty,
+    );
+  });
+
+  testWidgets('invalid prediction values show guidance without saving', (
+    WidgetTester tester,
+  ) async {
+    final SellerListingsHarness harness = await openForm(
+      tester,
+      handler: emptyListHandler,
+    );
+    await selectLivestockType(tester, 'Cattle');
+    await selectBreed(tester, 'Brahman');
+    await selectGender(tester, 'Female');
+    await tester.enterText(field('Age'), '0');
+    await selectAgeUnit(tester, 'Year');
+    await tester.enterText(field('Weight'), '0');
+    await selectWeightUnit(tester, 'Kilograms');
+    await tapContinue(tester);
+    await tester.enterText(field('Total Animals in This Listing'), '1');
+
+    expect(
+      find.text('The age must be greater than zero for a price suggestion.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<OutlinedButton>(aiButton()).onPressed, isNull);
+    expect(
+      harness.recorded.where(
+        (RecordedRequest request) => request.method == 'POST',
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets('AI request button blocks duplicate draft submissions', (
+    WidgetTester tester,
+  ) async {
+    final Completer<http.Response> draftResponse = Completer<http.Response>();
+    final SellerListingsHarness harness = await openForm(
+      tester,
+      handler: (RecordedRequest request) async {
+        if (request.method == 'POST' && request.apiPath == '/seller/listings') {
+          return draftResponse.future;
+        }
+        if (request.method == 'POST' &&
+            request.apiPath == '/seller/listings/7/price-suggestion') {
+          return aiPriceSuggestionResponse();
+        }
+        return emptyListHandler(request);
+      },
+    );
+    await fillSuggestionInputs(tester);
+
+    await tester.ensureVisible(aiButton());
+    await tester.pumpAndSettle();
+    await tester.tap(aiButton());
+    await tester.pump();
+    expect(tester.widget<OutlinedButton>(aiButton()).onPressed, isNull);
+    await tester.tap(aiButton());
+    await tester.pump();
+
+    draftResponse.complete(
+      sellerListingResponse(
+        listing: listingJson(id: 7, status: 'draft'),
+        statusCode: 201,
+      ),
+    );
+    await settleSellerListings(tester, frames: 20);
+    expect(
+      harness.recorded.where(
+        (RecordedRequest request) =>
+            request.method == 'POST' && request.apiPath == '/seller/listings',
+      ),
+      hasLength(1),
+    );
+    expect(
+      harness.recorded.where(
+        (RecordedRequest request) =>
+            request.method == 'POST' &&
+            request.apiPath == '/seller/listings/7/price-suggestion',
+      ),
+      hasLength(1),
     );
   });
 
@@ -1404,6 +1578,7 @@ void main() {
     await tapContinue(tester);
 
     expect(find.text('AI Suggested Price'), findsNothing);
+    expect(fieldText(tester, 'Asking Price (₱) — Per Head'), '42500');
   });
 
   testWidgets('a weight warning keeps the price and shows a review prompt', (

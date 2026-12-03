@@ -203,7 +203,8 @@ void main() {
       expect(find.text('18 months'), findsOneWidget);
       expect(find.text('Measured Weight'), findsOneWidget);
       expect(find.text('320.5 kg'), findsOneWidget);
-      expect(find.text('Gender'), findsOneWidget);
+      expect(find.text('Sex'), findsOneWidget);
+      expect(find.text('Gender'), findsNothing);
       expect(find.text('Female'), findsOneWidget);
 
       // Description and seller.
