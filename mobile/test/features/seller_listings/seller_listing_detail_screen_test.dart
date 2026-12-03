@@ -319,6 +319,37 @@ void main() {
     );
   });
 
+  testWidgets('listing attributes label gender as Sex', (
+    WidgetTester tester,
+  ) async {
+    final Listing active = fixtureListing(id: 8, status: 'active');
+
+    await pumpDetailScreen(
+      tester,
+      listing: active,
+      handler: (RecordedRequest request) async {
+        if (request.apiPath == '/seller/listings') {
+          return sellerListingSingleResponse(listing: active);
+        }
+        return http.Response(
+          jsonEncode(<String, dynamic>{
+            'success': true,
+            'message': null,
+            'data': null,
+          }),
+          200,
+          headers: <String, String>{'content-type': 'application/json'},
+        );
+      },
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sex'), findsOneWidget);
+    expect(find.text('Gender'), findsNothing);
+  });
+
   testWidgets('an active detail screen offers Mark as sold, not Delete', (
     WidgetTester tester,
   ) async {

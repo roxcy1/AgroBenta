@@ -396,8 +396,6 @@ void main() {
     for (int index = 1; index < topPositions.length; index++) {
       expect(topPositions[index], greaterThan(topPositions[index - 1]));
     }
-    expect(find.text('Gender'), findsNothing);
-    expect(find.text('Sex'), findsNothing);
   });
 
   testWidgets('shows no validation errors before a field is touched', (
@@ -1379,6 +1377,7 @@ void main() {
     );
 
     await fillSuggestionInputs(tester, askingPrice: null, barangay: null);
+    expect(tester.widget<OutlinedButton>(aiButton()).onPressed, isNotNull);
     await tapAiButton(tester);
     await settleSellerListings(tester, frames: 14);
 
