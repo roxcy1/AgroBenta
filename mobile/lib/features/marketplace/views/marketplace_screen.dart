@@ -265,14 +265,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        const double spacing = AppSpacing.sm;
-        final double availableWidth =
-            constraints.maxWidth - (AppSpacing.screenGutter * 2);
-        final double itemWidth = (availableWidth - spacing) / 2;
-        // Photo band (4:3, as the card draws it) plus the text block below
-        // it. A single extent keeps both columns pixel-aligned regardless of
-        // how much text a seller wrote.
-        final double itemExtent = (itemWidth * 3 / 4) + _cardTextHeight;
+        // Two columns on a phone, more on a tablet or in landscape.
+        final SliverGridDelegate gridDelegate = listingCardGridDelegate(
+          width: constraints.maxWidth - (AppSpacing.screenGutter * 2),
+          spacing: AppSpacing.sm,
+          textHeight: _cardTextHeight,
+          textScaler: MediaQuery.textScalerOf(context),
+        );
 
         return RefreshIndicator(
           // Pull-to-refresh keeps the current results mounted: `refresh` publishes
@@ -307,12 +306,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   0,
                 ),
                 sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: spacing,
-                    crossAxisSpacing: spacing,
-                    mainAxisExtent: itemExtent,
-                  ),
+                  gridDelegate: gridDelegate,
                   delegate: SliverChildBuilderDelegate((
                     BuildContext context,
                     int index,
@@ -558,10 +552,13 @@ class _LoadingList extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        const double spacing = AppSpacing.sm;
-        final double availableWidth =
-            constraints.maxWidth - (AppSpacing.screenGutter * 2);
-        final double itemWidth = (availableWidth - spacing) / 2;
+        final SliverGridDelegateWithFixedCrossAxisCount gridDelegate =
+            listingCardGridDelegate(
+              width: constraints.maxWidth - (AppSpacing.screenGutter * 2),
+              spacing: AppSpacing.sm,
+              textHeight: _cardTextHeight,
+              textScaler: MediaQuery.textScalerOf(context),
+            );
 
         return GridView.builder(
           padding: const EdgeInsets.fromLTRB(
@@ -571,13 +568,9 @@ class _LoadingList extends StatelessWidget {
             0,
           ),
           physics: const AlwaysScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: spacing,
-            crossAxisSpacing: spacing,
-            mainAxisExtent: (itemWidth * 3 / 4) + _cardTextHeight,
-          ),
-          itemCount: 4,
+          gridDelegate: gridDelegate,
+          // Two rows of placeholders, whatever the column count.
+          itemCount: gridDelegate.crossAxisCount * 2,
           itemBuilder: (BuildContext context, int index) =>
               const _SkeletonCard(),
         );

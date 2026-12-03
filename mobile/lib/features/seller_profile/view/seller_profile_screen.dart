@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/listing.dart';
@@ -152,98 +153,128 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (BuildContext context, Widget? child) {
-            final SellerProfileState state = _controller.state;
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.list,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final SellerProfileState state = _controller.state;
 
-            if (state.status == SellerProfileStatus.initial ||
-                state.status == SellerProfileStatus.loading) {
-              return const _ProfileLoadingState();
-            }
+              if (state.status == SellerProfileStatus.initial ||
+                  state.status == SellerProfileStatus.loading) {
+                return const _ProfileLoadingState();
+              }
 
-            if (state.status == SellerProfileStatus.unavailable) {
-              return const _ProfileUnavailableState();
-            }
+              if (state.status == SellerProfileStatus.unavailable) {
+                return const _ProfileUnavailableState();
+              }
 
-            if (state.status == SellerProfileStatus.failed) {
-              return MarketplaceErrorState(
-                title: 'Could not load seller profile',
-                message: state.errorMessage ?? 'Something went wrong.',
-                onRetry: _controller.load,
-              );
-            }
+              if (state.status == SellerProfileStatus.failed) {
+                return MarketplaceErrorState(
+                  title: 'Could not load seller profile',
+                  message: state.errorMessage ?? 'Something went wrong.',
+                  onRetry: _controller.load,
+                );
+              }
 
-            final SellerProfile? profile = state.profile;
-            if (profile == null) {
-              // `ready`/`refreshing` always carries a profile; this is only a
-              // non-crashing answer for an impossible frame.
-              return const SizedBox.shrink();
-            }
+              final SellerProfile? profile = state.profile;
+              if (profile == null) {
+                // `ready`/`refreshing` always carries a profile; this is only a
+                // non-crashing answer for an impossible frame.
+                return const SizedBox.shrink();
+              }
 
-            return Column(
-              children: <Widget>[
-                SellerProfileHeader(profile: profile),
-                SellerProfileSummary(profile: profile),
-                if (state.refreshErrorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenGutter,
-                      AppSpacing.md,
-                      AppSpacing.screenGutter,
-                      0,
-                    ),
-                    child: PagedListRefreshNotice(
-                      message: state.refreshErrorMessage!,
-                      onRetry: _controller.refresh,
-                    ),
-                  ),
-                SellerProfileTabBar(
-                  selected: state.selectedTab,
-                  onSelected: _controller.selectTab,
-                ),
-                if (state.selectedTab == SellerProfileTab.listings)
-                  ListenableBuilder(
-                    listenable: _livestockTypes,
-                    builder: (BuildContext context, Widget? child) {
-                      final LivestockTypesState catalog = _livestockTypes.state;
-                      return SellerProfileFilters(
-                        searchController: _searchField,
-                        state: state,
-                        types: catalog.isReady
-                            ? catalog.types
-                            : const <LivestockType>[],
-                        onSearchChanged: _controller.updateSearch,
-                        onSearchSubmitted: _controller.submitSearch,
-                        onClearSearch: _clearSearch,
-                        onSelectCategory: _controller.selectCategory,
-                        onSelectSort: _controller.selectSort,
-                        onClearFilters: _clearFilters,
-                      );
-                    },
-                  ),
-                Expanded(
-                  child: IndexedStack(
-                    index: state.selectedTab.index,
+              return LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  return Column(
                     children: <Widget>[
-                      SellerProfileDetailsTab(
-                        profile: profile,
-                        onRefresh: _controller.refresh,
+                      // The header, tabs and search take what they need, but
+                      // never more than three quarters of the height: with the
+                      // keyboard open on a small or landscape phone they
+                      // scroll, and the tab content keeps the rest. A phone in
+                      // portrait never reaches the limit.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: constraints.maxHeight * 0.75,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              SellerProfileHeader(profile: profile),
+                              SellerProfileSummary(profile: profile),
+                              if (state.refreshErrorMessage != null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.screenGutter,
+                                    AppSpacing.md,
+                                    AppSpacing.screenGutter,
+                                    0,
+                                  ),
+                                  child: PagedListRefreshNotice(
+                                    message: state.refreshErrorMessage!,
+                                    onRetry: _controller.refresh,
+                                  ),
+                                ),
+                              SellerProfileTabBar(
+                                selected: state.selectedTab,
+                                onSelected: _controller.selectTab,
+                              ),
+                              if (state.selectedTab ==
+                                  SellerProfileTab.listings)
+                                ListenableBuilder(
+                                  listenable: _livestockTypes,
+                                  builder:
+                                      (BuildContext context, Widget? child) {
+                                        final LivestockTypesState catalog =
+                                            _livestockTypes.state;
+                                        return SellerProfileFilters(
+                                          searchController: _searchField,
+                                          state: state,
+                                          types: catalog.isReady
+                                              ? catalog.types
+                                              : const <LivestockType>[],
+                                          onSearchChanged:
+                                              _controller.updateSearch,
+                                          onSearchSubmitted:
+                                              _controller.submitSearch,
+                                          onClearSearch: _clearSearch,
+                                          onSelectCategory:
+                                              _controller.selectCategory,
+                                          onSelectSort: _controller.selectSort,
+                                          onClearFilters: _clearFilters,
+                                        );
+                                      },
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                      SellerListingsTab(
-                        state: state,
-                        onRefresh: _controller.refresh,
-                        onRetry: _controller.retryListings,
-                        onLoadMore: _controller.loadMoreListings,
-                        onClearFilters: _clearFilters,
-                        onOpenListing: _openListing,
+                      Expanded(
+                        child: IndexedStack(
+                          index: state.selectedTab.index,
+                          children: <Widget>[
+                            SellerProfileDetailsTab(
+                              profile: profile,
+                              onRefresh: _controller.refresh,
+                            ),
+                            SellerListingsTab(
+                              state: state,
+                              onRefresh: _controller.refresh,
+                              onRetry: _controller.retryListings,
+                              onLoadMore: _controller.loadMoreListings,
+                              onClearFilters: _clearFilters,
+                              onOpenListing: _openListing,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            );
-          },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );

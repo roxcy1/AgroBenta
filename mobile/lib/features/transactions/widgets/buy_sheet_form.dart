@@ -49,6 +49,9 @@ class _BuySheetFormState extends State<BuySheetForm> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Create transaction?'),
         content: Text(
           'You are requesting $_quantity × ${widget.listing.title}. '

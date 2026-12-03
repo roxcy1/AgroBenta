@@ -89,11 +89,13 @@ class _ListingsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        const double spacing = AppSpacing.sm;
-        final double availableWidth =
-            constraints.maxWidth - (AppSpacing.screenGutter * 2);
-        final double itemWidth = (availableWidth - spacing) / 2;
-        final double itemExtent = (itemWidth * 3 / 4) + _cardTextHeight;
+        // Two columns on a phone, more on a tablet or in landscape.
+        final SliverGridDelegate gridDelegate = listingCardGridDelegate(
+          width: constraints.maxWidth - (AppSpacing.screenGutter * 2),
+          spacing: AppSpacing.sm,
+          textHeight: _cardTextHeight,
+          textScaler: MediaQuery.textScalerOf(context),
+        );
 
         return RefreshIndicator(
           onRefresh: onRefresh,
@@ -123,15 +125,10 @@ class _ListingsGrid extends StatelessWidget {
                   0,
                 ),
                 sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    // Fixed at two: a single matching listing keeps the card
-                    // size and grid rhythm of a full row instead of stretching
-                    // across the screen.
-                    crossAxisCount: 2,
-                    mainAxisSpacing: spacing,
-                    crossAxisSpacing: spacing,
-                    mainAxisExtent: itemExtent,
-                  ),
+                  // A fixed column count: a single matching listing keeps the
+                  // card size and grid rhythm of a full row instead of
+                  // stretching across the screen.
+                  gridDelegate: gridDelegate,
                   delegate: SliverChildBuilderDelegate((
                     BuildContext context,
                     int index,

@@ -17,6 +17,7 @@ import 'package:agrobenta_mobile/features/user_reports/view/report_user_screen.d
 import 'package:agrobenta_mobile/repositories/messaging_repository.dart';
 import 'package:agrobenta_mobile/repositories/transaction_repository.dart';
 import 'package:agrobenta_mobile/repositories/user_report_repository.dart';
+import 'package:agrobenta_mobile/core/layout/adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -27,6 +28,7 @@ import '../../support/livestock_type_fakes.dart';
 import '../../support/offer_fakes.dart';
 import '../../support/transaction_fakes.dart';
 import '../../support/user_report_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -594,7 +596,10 @@ void main() {
     // success snackbar.
     expect(find.text('Purchase Receipt'), findsOneWidget);
     expect(find.text('TRX-001'), findsOneWidget);
-    expect(find.text('Receipt confirmed. Transaction completed.'), findsNothing);
+    expect(
+      find.text('Receipt confirmed. Transaction completed.'),
+      findsNothing,
+    );
 
     // Returning shows the completed record on the detail screen.
     await tester.pageBack();
@@ -768,10 +773,7 @@ void main() {
   testWidgets('the counterparty report action opens the shared form', (
     WidgetTester tester,
   ) async {
-    await pumpDetail(
-      tester,
-      (_) async => transactionDetailResponse(),
-    );
+    await pumpDetail(tester, (_) async => transactionDetailResponse());
 
     await tester.tap(find.text('Report User'));
     await tester.pumpAndSettle();
@@ -779,6 +781,36 @@ void main() {
     expect(find.byType(ReportUserScreen), findsOneWidget);
     expect(find.text('Reported user'), findsOneWidget);
     expect(find.text('Rizal Farms'), findsWidgets);
+  });
+
+  testWidgets('the detail lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpDetail(tester, (_) async => transactionDetailResponse());
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
+  });
+
+  testWidgets('status sits beside the record on a tablet, below on a phone', (
+    WidgetTester tester,
+  ) async {
+    await pumpDetail(tester, (_) async => transactionDetailResponse());
+    final Finder amount = find.text('Amount');
+    final Finder status = find.text('Status');
+
+    tester.view.physicalSize = const Size(1180, 820);
+    await settle(tester);
+    expect(
+      tester.getTopLeft(status).dx,
+      greaterThan(tester.getTopLeft(amount).dx + ContentWidth.reading / 2),
+    );
+
+    tester.view.physicalSize = const Size(390, 844);
+    await settle(tester);
+    expect(
+      tester.getTopLeft(status).dx,
+      lessThan(tester.getTopLeft(amount).dx + 40),
+    );
   });
 }
 

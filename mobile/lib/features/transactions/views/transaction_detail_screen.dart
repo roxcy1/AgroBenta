@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -35,7 +36,12 @@ class TransactionDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Transaction Details')),
-      body: SafeArea(child: _DetailBody(transactionId: transactionId)),
+      body: SafeArea(
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.wide,
+          child: _DetailBody(transactionId: transactionId),
+        ),
+      ),
     );
   }
 }
@@ -228,6 +234,9 @@ class _DetailBodyState extends State<_DetailBody> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: Text('Cancel this $recordNoun?'),
         content: Text(
           'This cannot be undone. A cancelled $recordNoun stays cancelled.',
@@ -292,6 +301,9 @@ class _DetailBodyState extends State<_DetailBody> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: Text(title),
         content: Text(body),
         actions: <Widget>[

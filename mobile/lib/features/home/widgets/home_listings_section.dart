@@ -17,6 +17,13 @@ const double _cardWidth = 150;
 /// on every buyer's Home screen.
 const double _rowHeight = 240;
 
+/// [_rowHeight] with its text block grown by the user's text size, so a large
+/// accessibility font does not overflow the fixed row. 240 at the default size.
+double _scaledRowHeight(BuildContext context) {
+  const double photo = _cardWidth * 3 / 4;
+  return photo + MediaQuery.textScalerOf(context).scale(_rowHeight - photo);
+}
+
 /// The Home screen's listings row, driven by the shared marketplace state.
 ///
 /// "Recent Listings" and not "Featured Livestock": the backend offers no
@@ -139,7 +146,7 @@ class _ListingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: _rowHeight,
+      height: _scaledRowHeight(context),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
@@ -170,7 +177,7 @@ class _LoadingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: _rowHeight,
+      height: _scaledRowHeight(context),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(

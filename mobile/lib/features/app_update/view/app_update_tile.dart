@@ -172,6 +172,9 @@ class _UpdateDialog extends StatelessWidget {
     final String? notes = release.notes;
 
     return AlertDialog(
+      // Scrolls when a small, landscape or large-text screen is
+      // too short for the message, instead of cutting it off.
+      scrollable: true,
       title: Text('Update to version ${release.versionName}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

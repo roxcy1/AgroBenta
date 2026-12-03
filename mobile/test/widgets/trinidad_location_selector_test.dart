@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/auth_fakes.dart';
+import '../support/responsive_viewports.dart';
 import '../support/trinidad_location_fakes.dart';
 
 class _LocationHarness extends StatefulWidget {
@@ -455,5 +456,16 @@ void main() {
     expect(find.byKey(trinidadBarangayFieldKey), findsNothing);
     expect(find.text('Poblacion'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the barangay sheet lays out on every size, keyboard included', (
+    WidgetTester tester,
+  ) async {
+    await pumpSelector(tester, onChanged: (_) {});
+    await tester.tap(barangaySelector());
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }

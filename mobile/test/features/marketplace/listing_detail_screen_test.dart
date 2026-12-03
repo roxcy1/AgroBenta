@@ -18,6 +18,7 @@ import 'package:agrobenta_mobile/features/seller_profile/view/seller_profile_scr
 import 'package:agrobenta_mobile/repositories/inquiry_repository.dart';
 import 'package:agrobenta_mobile/repositories/marketplace_repository.dart';
 import 'package:agrobenta_mobile/repositories/messaging_repository.dart';
+import 'package:agrobenta_mobile/features/marketplace/widgets/listing_photo_carousel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -29,6 +30,7 @@ import '../../support/marketplace_fakes.dart';
 import '../../support/messaging_fakes.dart';
 import '../../support/offer_fakes.dart';
 import '../../support/seller_profile_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -411,6 +413,39 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('the detail lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpDetail(tester, sellerId: 3, viewerId: 7);
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
+  });
+
+  testWidgets('photos sit beside the details in landscape, above in portrait', (
+    WidgetTester tester,
+  ) async {
+    await pumpDetail(tester, sellerId: 3, viewerId: 7);
+    final Finder photos = find.byType(ListingPhotoCarousel);
+    final Finder title = find.text('Holstein');
+
+    tester.view.physicalSize = const Size(1180, 820);
+    await settle(tester);
+    expect(
+      tester.getTopLeft(title).dx,
+      greaterThanOrEqualTo(tester.getTopRight(photos).dx),
+      reason: 'two panes on a landscape tablet',
+    );
+    expect(tester.getSize(photos).height, 820, reason: 'photos at full height');
+
+    tester.view.physicalSize = const Size(820, 1180);
+    await settle(tester);
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(photos).dy),
+      reason: 'one column on a portrait tablet',
+    );
   });
 }
 

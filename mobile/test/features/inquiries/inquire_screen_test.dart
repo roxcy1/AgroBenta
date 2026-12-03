@@ -27,6 +27,7 @@ import '../../support/inquiry_fakes.dart';
 import '../../support/marketplace_fakes.dart';
 import '../../support/messaging_fakes.dart';
 import '../../support/offer_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// The Inquiry Sent screen's heading. Every success assertion keys on this;
 /// the failure assertions use it as the "not shown" probe.
@@ -1370,5 +1371,13 @@ void main() {
       expect(find.text('Listing detail stand-in'), findsOneWidget);
       expect(posts(), isEmpty);
     });
+  });
+
+  testWidgets('the inquiry form lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pushInquire(tester, handler: (_) async => inquiryCreatedResponse());
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

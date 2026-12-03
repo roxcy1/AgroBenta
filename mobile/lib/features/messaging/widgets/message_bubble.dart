@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/message.dart';
@@ -43,7 +46,10 @@ class MessageBubble extends StatelessWidget {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.75,
+          // A share of the chat column, which stops at the list width.
+          maxWidth:
+              math.min(MediaQuery.sizeOf(context).width, ContentWidth.list) *
+              0.75,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxs),

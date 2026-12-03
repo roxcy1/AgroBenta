@@ -11,6 +11,7 @@ import 'package:agrobenta_mobile/repositories/seller_listing_repository.dart';
 import 'package:agrobenta_mobile/models/listing.dart';
 
 import '../../support/seller_listing_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// Pumps the detail screen over a mock transport, with the given listing as the
 /// snapshot. `loadInitial()` runs after the first frame, so the handler should
@@ -511,4 +512,40 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Mark as sold'), findsNothing);
     });
   }
+
+  testWidgets('the detail lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    final Listing active = fixtureListing(id: 1);
+    await pumpDetailScreen(
+      tester,
+      listing: active,
+      handler: (_) async => sellerListingSingleResponse(listing: active),
+    );
+
+    await expectLaysOutAcrossViewports(tester);
+  });
+
+  testWidgets('a confirmation dialog stays readable on every size', (
+    WidgetTester tester,
+  ) async {
+    final Listing active = fixtureListing(id: 3);
+    await pumpDetailScreen(
+      tester,
+      listing: active,
+      handler: (_) async => sellerListingSingleResponse(listing: active),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Mark as sold'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark this listing as sold?'), findsOneWidget);
+
+    // Open through rotations, split screen, the keyboard and large text: the
+    // message is never cut off, and both answers stay reachable.
+    await expectLaysOutAcrossViewports(tester);
+    final Finder cancel = find.widgetWithText(TextButton, 'Cancel');
+    await tester.ensureVisible(cancel);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
 }

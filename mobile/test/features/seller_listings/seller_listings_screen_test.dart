@@ -1,11 +1,14 @@
 import 'package:agrobenta_mobile/features/seller_listings/view/seller_listing_detail_screen.dart';
 import 'package:agrobenta_mobile/features/seller_listings/view/seller_listing_form_screen.dart';
 import 'package:agrobenta_mobile/features/seller_listings/view/seller_listing_views.dart';
+import 'package:agrobenta_mobile/features/seller_listings/widgets/seller_listing_card.dart';
+import 'package:agrobenta_mobile/core/layout/adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/seller_listing_fakes.dart';
 import '../../support/seller_listings_app_harness.dart';
+import '../../support/responsive_viewports.dart';
 
 /// These tests exercise the screen against a real controller and fake HTTP, so
 /// the status chips and the empty state are driven by the same published state
@@ -574,6 +577,77 @@ void main() {
       expect(find.text('Delete'), findsNothing);
     },
   );
+
+  testWidgets('the list lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await SellerListingsHarness.pump(
+      tester,
+      handler: (RecordedRequest request) async => sellerListingListResponse(
+        listings: <Map<String, dynamic>>[
+          listingJson(id: 1, livestockType: 'Cattle', status: 'draft'),
+          listingJson(id: 2, livestockType: 'Goat', status: 'pending'),
+          listingJson(id: 3, livestockType: 'Poultry', status: 'active'),
+          listingJson(id: 4, livestockType: 'Swine', status: 'sold'),
+          listingJson(id: 5, livestockType: 'Carabao', status: 'inactive'),
+        ],
+        total: 5,
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(
+      tester,
+      settle: () => sellerListingsSettle(tester),
+    );
+  });
+
+  testWidgets('cards share a row on a tablet and stack on a phone', (
+    WidgetTester tester,
+  ) async {
+    await SellerListingsHarness.pump(
+      tester,
+      handler: (RecordedRequest request) async => sellerListingListResponse(
+        listings: <Map<String, dynamic>>[
+          listingJson(id: 1, status: 'draft'),
+          listingJson(id: 2, status: 'active'),
+        ],
+        total: 2,
+      ),
+    );
+    Offset card(int i) =>
+        tester.getTopLeft(find.byType(SellerListingCard).at(i));
+
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    await sellerListingsSettle(tester);
+    expect(card(1).dy, card(0).dy, reason: 'one row on a tablet');
+
+    tester.view.physicalSize = const Size(390, 844);
+    await sellerListingsSettle(tester);
+    expect(card(1).dy, greaterThan(card(0).dy), reason: 'stacked on a phone');
+  });
+
+  testWidgets('the empty state keeps its button form-width on a tablet', (
+    WidgetTester tester,
+  ) async {
+    await SellerListingsHarness.pump(
+      tester,
+      handler: (RecordedRequest request) async => sellerListingListResponse(
+        listings: <Map<String, dynamic>>[],
+        total: 0,
+      ),
+    );
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    await sellerListingsSettle(tester);
+
+    expect(
+      tester
+          .getSize(find.widgetWithText(FilledButton, 'Create a listing'))
+          .width,
+      lessThanOrEqualTo(ContentWidth.form),
+    );
+  });
 }
 
 Future<void> sellerListingsSettle(

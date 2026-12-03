@@ -26,6 +26,7 @@ import '../../support/inquiry_fakes.dart';
 import '../../support/messaging_fakes.dart';
 import '../../support/offer_fakes.dart';
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -928,5 +929,39 @@ void main() {
 
       expect(find.byType(ChatScreen), findsOneWidget);
     });
+  });
+
+  testWidgets('long rows lay out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpInbox(
+      tester,
+      handler: (RecordedRequest request) async {
+        return conversationsResponse(
+          conversations: <Map<String, dynamic>>[
+            conversationJson(
+              counterpart: chatUserJson(
+                id: 3,
+                name: 'Rizal Farms and Livestock Trading Cooperative',
+              ),
+              listingTitle:
+                  'Brahman Bull, Two Years Old, Healthy and Vaccinated',
+              lastMessage:
+                  'Good day! Is this still available, and can we arrange a '
+                  'pickup this weekend at the farm?',
+              unreadCount: 128,
+              hasInquiry: true,
+              latestOffer: conversationOfferJson(status: 'pending'),
+            ),
+            conversationJson(
+              counterpart: chatUserJson(id: 4, name: 'Ana'),
+              unreadCount: 0,
+            ),
+          ],
+        );
+      },
+    );
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

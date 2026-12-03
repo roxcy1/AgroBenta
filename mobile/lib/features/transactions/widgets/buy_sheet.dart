@@ -51,22 +51,26 @@ class BuySheet extends StatelessWidget {
           top: AppSpacing.lg,
           bottom: AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text('Buy / Inquire', style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Text(listing.title, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              '${AppFormatters.formatMoney(listing.askingPrice) ?? listing.askingPrice ?? 'Price not set'} per head · '
-              '${listing.quantity} ${listing.quantity == 1 ? 'head' : 'heads'} available',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            BuySheetForm(listing: listing, repository: repository),
-          ],
+        // Scrolls when the keyboard leaves too little room, as on a
+        // landscape phone, so the quantity field and button stay reachable.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Buy / Inquire', style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(listing.title, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                '${AppFormatters.formatMoney(listing.askingPrice) ?? listing.askingPrice ?? 'Price not set'} per head · '
+                '${listing.quantity} ${listing.quantity == 1 ? 'head' : 'heads'} available',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              BuySheetForm(listing: listing, repository: repository),
+            ],
+          ),
         ),
       ),
     );

@@ -68,6 +68,7 @@ lib/
 ├── core/
 │   ├── config/          AppConfig — build-time configuration, base URL
 │   ├── constants/       transport constants (headers, timeouts, storage keys)
+│   ├── layout/          breakpoints, content widths, adaptive grid/gallery sizing
 │   ├── network/         ApiClient, ApiException
 │   ├── storage/         TokenStore (interface) + TokenStorage (keystore)
 │   ├── theme/           AppColors, AppSpacing, AppTheme
@@ -308,6 +309,24 @@ changes; it does not push another screen. It guards Seller Mode both ways: the
 controller refuses to select it without server-granted seller capability, and
 the shell falls back to `BuyerShell` if the selected mode and capability
 disagree. Signing out, changing accounts or losing capability clears the mode.
+
+Both shells frame their tabs with `AdaptiveNavigationScaffold`
+(`lib/widgets/`): the bottom navigation bar below 600dp, a side
+`NavigationRail` from 600dp (tablets, landscape, wide split-screen panes), with
+the same destinations, order, badges and selection. Switching between the two
+keeps every tab's state. Screens size themselves from their own constraints
+through `lib/core/layout/adaptive_layout.dart`, never from the device type;
+`mobile/DESIGN.md` §37 has the rules. A responsive change is checked with
+`test/support/responsive_viewports.dart` and
+`test/features/account_mode/responsive_shell_matrix_test.dart`: phones,
+landscape, split screen and tablets, the keyboard open in portrait and
+landscape, and 1.3× and 2× text, with the real app font. They fail on any
+layout error and on text cut off without an ellipsis (`clippedText`).
+`test/features/account_mode/tablet_layout_test.dart` and the tablet tests in the
+transaction, listing and seller-listing suites check that tablets use the
+width beside the rail (744, 820, 1024, 1180 and 1366dp) and arrange sections
+in columns, while phones keep their stacked layout. This is automated viewport
+validation, not a substitute for checking on a device.
 
 * **BuyerShell** keeps Home, Browse, Messages, Transactions, Profile. Its
   Transactions screen is **My Purchases** and sends `role=buyer`. Buyer Mode

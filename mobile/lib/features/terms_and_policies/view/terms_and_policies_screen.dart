@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../content/legal_documents.dart';
 import '../model/legal_document.dart';
@@ -29,7 +30,7 @@ class TermsAndPoliciesScreen extends StatelessWidget {
           children: <Widget>[
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
+                constraints: const BoxConstraints(maxWidth: ContentWidth.list),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[

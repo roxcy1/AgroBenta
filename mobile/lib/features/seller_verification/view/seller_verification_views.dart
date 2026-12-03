@@ -192,8 +192,10 @@ class _StepMarker extends StatelessWidget {
           children: <Widget>[
             line(visible: hasPrevious, reached: lineBeforeReached),
             Container(
-              width: 26,
-              height: 26,
+              // Grows with the user's text size so the step number always
+              // fits; 26 at the default size.
+              width: MediaQuery.textScalerOf(context).scale(26),
+              height: MediaQuery.textScalerOf(context).scale(26),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,

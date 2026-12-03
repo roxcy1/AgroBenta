@@ -2,6 +2,8 @@ import 'package:agrobenta_mobile/features/help_center/view/help_center_screen.da
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/responsive_viewports.dart';
+
 void main() {
   testWidgets('shows bundled help topics without a Contact Support option', (
     WidgetTester tester,
@@ -109,4 +111,12 @@ void main() {
       );
     },
   );
+
+  testWidgets('help lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: HelpCenterScreen()));
+
+    await expectLaysOutAcrossViewports(tester);
+  });
 }

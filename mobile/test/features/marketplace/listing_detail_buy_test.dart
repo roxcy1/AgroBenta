@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/auth_fakes.dart';
 import '../../support/marketplace_fakes.dart';
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// The Buy / Inquire sheet's own behaviour.
 ///
@@ -155,5 +156,19 @@ void main() {
     expect(find.text('Create transaction?'), findsNothing);
     expect(recorded.where((RecordedRequest r) => r.method == 'POST'), isEmpty);
     expect(find.text('Create transaction'), findsOneWidget);
+  });
+
+  testWidgets('the sheet stays usable on every size, keyboard included', (
+    WidgetTester tester,
+  ) async {
+    await pumpSheet(tester);
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
+    final Finder create = find.widgetWithText(
+      FilledButton,
+      'Create transaction',
+    );
+    await tester.ensureVisible(create);
+    expect(create.hitTestable(), findsOneWidget);
   });
 }

@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../support/auth_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 /// Captures what the dialog resolves to, so a test can tell "cancelled"
 /// (`returned` true, `value` null) from "never came back".
@@ -589,5 +590,26 @@ void main() {
         '500',
       );
     });
+  });
+
+  testWidgets('the filters lay out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+
+    await expectLaysOutAcrossViewports(tester);
+  });
+
+  testWidgets('the breed picker lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('animal-type-cattle')));
+    await tester.pump();
+    await tester.tap(find.text('Select breed(s)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select breeds'), findsOneWidget);
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }

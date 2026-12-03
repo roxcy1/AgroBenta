@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/livestock_type.dart';
@@ -283,11 +284,14 @@ class _MarketplaceFilterScreenState extends State<MarketplaceFilterScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Filters')),
       body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Expanded(child: _buildBody()),
-            _buildActionBar(),
-          ],
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.reading,
+          child: Column(
+            children: <Widget>[
+              Expanded(child: _buildBody()),
+              _buildActionBar(),
+            ],
+          ),
         ),
       ),
     );

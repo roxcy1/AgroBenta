@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -239,52 +240,62 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (BuildContext context, Widget? child) {
-          final NotificationsState state = _controller.state;
+      // Side insets only (a landscape notch): the app bar owns the top.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.list,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final NotificationsState state = _controller.state;
 
-          return Column(
-            children: <Widget>[
-              NotificationFilterBar(
-                filters: NotificationEndpoints.filterTypes,
-                selected: state.activeFilter,
-                onSelected: _controller.applyFilter,
-              ),
-              if (state.loadMoreErrorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenGutter,
+              return Column(
+                children: <Widget>[
+                  NotificationFilterBar(
+                    filters: NotificationEndpoints.filterTypes,
+                    selected: state.activeFilter,
+                    onSelected: _controller.applyFilter,
                   ),
-                  child: Text(
-                    state.loadMoreErrorMessage!,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  if (state.loadMoreErrorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screenGutter,
+                      ),
+                      child: Text(
+                        state.loadMoreErrorMessage!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  Expanded(
+                    child: switch (state.status) {
+                      NotificationsStatus.initial ||
+                      NotificationsStatus.loading => const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      NotificationsStatus.failed => _ErrorState(
+                        message: state.errorMessage ?? 'Something went wrong.',
+                        onRetry: _controller.refresh,
+                      ),
+                      _ =>
+                        state.isEmpty
+                            ? const _EmptyState()
+                            : RefreshIndicator(
+                                onRefresh: _controller.refresh,
+                                child: _NotificationList(
+                                  state: state,
+                                  scrollController: _scrollController,
+                                  onTap: _onTap,
+                                ),
+                              ),
+                    },
                   ),
-                ),
-              Expanded(
-                child: switch (state.status) {
-                  NotificationsStatus.initial || NotificationsStatus.loading =>
-                    const Center(child: CircularProgressIndicator()),
-                  NotificationsStatus.failed => _ErrorState(
-                    message: state.errorMessage ?? 'Something went wrong.',
-                    onRetry: _controller.refresh,
-                  ),
-                  _ =>
-                    state.isEmpty
-                        ? const _EmptyState()
-                        : RefreshIndicator(
-                            onRefresh: _controller.refresh,
-                            child: _NotificationList(
-                              state: state,
-                              scrollController: _scrollController,
-                              onTap: _onTap,
-                            ),
-                          ),
-                },
-              ),
-            ],
-          );
-        },
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -359,8 +370,13 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: <Widget>[
-        SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.45,
+        // At least this tall, so the message sits mid-screen, but free to grow
+        // on a short landscape screen or with a large font instead of
+        // overflowing.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.sizeOf(context).height * 0.45,
+          ),
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.screenGutter),

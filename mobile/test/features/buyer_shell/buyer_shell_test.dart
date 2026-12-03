@@ -45,6 +45,11 @@ import '../../support/seller_verification_app_harness.dart';
 import '../../support/transaction_fakes.dart';
 import '../../support/app_update_fakes.dart';
 
+/// A rail destination's label text: the rail sets each label in a fixed
+/// slot, scaled to fit.
+String? railLabel(NavigationRailDestination destination) =>
+    (((destination.label as SizedBox).child! as FittedBox).child! as Text).data;
+
 void main() {
   late FakeTokenStore tokenStore;
   late List<RecordedRequest> recorded;
@@ -66,7 +71,14 @@ void main() {
   Future<MarketplaceController> pumpShell(
     WidgetTester tester, {
     Future<http.Response> Function(RecordedRequest request)? handler,
+    // A phone by default: these tests describe the phone shell and its bottom
+    // bar. The rail tests pass a tablet size.
+    Size surfaceSize = const Size(390, 844),
   }) async {
+    tester.view.physicalSize = surfaceSize;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     // One transport answers for the shell's data-holding screens: the
     // marketplace keeps its configurable handler, while the transactions tab
     // and the profile screen — both of which the shell builds eagerly in its
@@ -384,5 +396,80 @@ void main() {
       ),
       isNotEmpty,
     );
+  });
+
+  group('on a tablet', () {
+    testWidgets('uses a side rail with the same destinations in order', (
+      WidgetTester tester,
+    ) async {
+      await pumpShell(tester, surfaceSize: const Size(1024, 768));
+
+      expect(find.byType(NavigationBar), findsNothing);
+      final NavigationRail rail = tester.widget<NavigationRail>(
+        find.byType(NavigationRail),
+      );
+      expect(
+        rail.destinations.map((NavigationRailDestination d) => railLabel(d)),
+        <String>['Home', 'Browse', 'Messages', 'Transactions', 'Profile'],
+      );
+      expect(rail.selectedIndex, 0);
+    });
+
+    testWidgets('switches tabs from the rail', (WidgetTester tester) async {
+      await pumpShell(tester, surfaceSize: const Size(1024, 768));
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.text('Browse'),
+        ),
+      );
+      await settleMarketplace(tester, frames: 12);
+
+      expect(find.byType(MarketplaceScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<NavigationRail>(find.byType(NavigationRail))
+            .selectedIndex,
+        1,
+      );
+    });
+
+    testWidgets('rotating across the breakpoint keeps the tab and its data', (
+      WidgetTester tester,
+    ) async {
+      int listCalls = 0;
+      await pumpShell(
+        tester,
+        handler: (RecordedRequest request) async {
+          if (request.apiPath != '/listings') {
+            return listingDetailResponse();
+          }
+          listCalls++;
+          return marketplaceListResponse(
+            listings: <Map<String, dynamic>>[listingJson(breed: 'Kept')],
+          );
+        },
+      );
+
+      await tester.tap(find.text('Browse'));
+      await settleMarketplace(tester, frames: 12);
+      expect(find.text('Kept'), findsOneWidget);
+
+      // Phone portrait → tablet landscape → phone portrait.
+      for (final Size size in const <Size>[Size(1180, 820), Size(390, 844)]) {
+        tester.view.physicalSize = size;
+        await settleMarketplace(tester, frames: 12);
+
+        expect(find.byType(MarketplaceScreen), findsOneWidget);
+        expect(find.text('Kept'), findsOneWidget, reason: '$size');
+        expect(tester.takeException(), isNull);
+      }
+      expect(
+        listCalls,
+        1,
+        reason: 'the switch keeps the loaded screen instead of rebuilding it',
+      );
+    });
   });
 }

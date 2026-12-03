@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -328,7 +329,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               children: <Widget>[
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentWidth.reading,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -604,6 +607,9 @@ class _CurrentPasswordDialogState extends State<_CurrentPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Scrolls when a small, landscape or large-text screen is
+      // too short for the message, instead of cutting it off.
+      scrollable: true,
       title: const Text('Confirm your password'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

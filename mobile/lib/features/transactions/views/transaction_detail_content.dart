@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -101,221 +102,259 @@ class TransactionDetailContent extends StatelessWidget {
         transaction.role == TransactionRole.buyer &&
         transaction.status == TransactionStatus.completed;
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      children: <Widget>[
-        if (photoUrl != null && Listing.isDirectlyLoadablePhotoUrl(photoUrl))
-          SizedBox(
-            height: 220,
-            child: Image.network(
-              photoUrl.trim(),
-              fit: BoxFit.cover,
-              errorBuilder: (BuildContext context, Object e, StackTrace? _) =>
-                  const SizedBox.shrink(),
-              excludeFromSemantics: true,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) => ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+        children: <Widget>[
+          if (photoUrl != null && Listing.isDirectlyLoadablePhotoUrl(photoUrl))
+            SizedBox(
+              // 220 on a phone; a proportionate band on a tablet rather
+              // than a thin strip across both columns.
+              height: adaptiveGalleryHeight(
+                BoxConstraints(
+                  maxWidth: constraints.maxWidth,
+                  maxHeight: MediaQuery.sizeOf(context).height,
+                ),
+                base: 220,
+              ),
+              child: Image.network(
+                photoUrl.trim(),
+                fit: BoxFit.cover,
+                errorBuilder: (BuildContext context, Object e, StackTrace? _) =>
+                    const SizedBox.shrink(),
+                excludeFromSemantics: true,
+              ),
             ),
-          ),
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.screenGutter),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              _RequestHeader(transaction: transaction),
-              if (cancelErrorMessage != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                _ActionErrorNotice(
-                  message: cancelErrorMessage!,
-                  onDismiss: onDismissCancelError,
-                ),
-              ],
-              if (actionErrorMessage != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                _ActionErrorNotice(
-                  message: actionErrorMessage!,
-                  onDismiss: onDismissActionError,
-                ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              _AmountCard(total: total, transaction: transaction),
-              const SizedBox(height: AppSpacing.md),
-              _CollectionCard(transaction: transaction),
-              const SizedBox(height: AppSpacing.md),
-              SectionCard(
-                title: counterpartyLabel,
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.screenGutter),
+            // The record on one side and its status and actions on the
+            // other on a tablet; one column on a phone, in the same order.
+            child: AdaptivePair(
+              stackedGap: AppSpacing.md,
+              first: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  DetailRow(
-                    label: 'Name',
-                    value: transaction.counterparty.name,
-                  ),
-                  DetailRow(
-                    label: 'Email',
-                    value: transaction.counterparty.email,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: onMessageCounterparty,
-                      icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                      label: Text(counterpartyAction),
+                  _RequestHeader(transaction: transaction),
+                  if (cancelErrorMessage != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    _ActionErrorNotice(
+                      message: cancelErrorMessage!,
+                      onDismiss: onDismissCancelError,
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton.icon(
-                      onPressed: onReportCounterparty,
-                      icon: const Icon(Icons.flag_outlined, size: 18),
-                      label: const Text('Report User'),
+                  ],
+                  if (actionErrorMessage != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    _ActionErrorNotice(
+                      message: actionErrorMessage!,
+                      onDismiss: onDismissActionError,
                     ),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  _AmountCard(total: total, transaction: transaction),
+                  const SizedBox(height: AppSpacing.md),
+                  _CollectionCard(transaction: transaction),
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: counterpartyLabel,
+                    children: <Widget>[
+                      DetailRow(
+                        label: 'Name',
+                        value: transaction.counterparty.name,
+                      ),
+                      DetailRow(
+                        label: 'Email',
+                        value: transaction.counterparty.email,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: onMessageCounterparty,
+                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                          label: Text(counterpartyAction),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton.icon(
+                          onPressed: onReportCounterparty,
+                          icon: const Icon(Icons.flag_outlined, size: 18),
+                          label: const Text('Report User'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: 'Livestock',
+                    children: <Widget>[
+                      DetailRow(
+                        label: 'Type',
+                        value: LivestockTypesScope.labelOf(
+                          context,
+                          transaction.listing.livestockType,
+                        ),
+                      ),
+                      if (transaction.listing.breed.trim().isNotEmpty)
+                        DetailRow(
+                          label: 'Breed',
+                          value: transaction.listing.breed,
+                        ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Age, weight, gender and health are not part of the '
+                        'transaction record and are not shown.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: 'Transaction',
+                    children: <Widget>[
+                      DetailRow(
+                        label: 'Reference',
+                        value: transaction.displayId,
+                      ),
+                      DetailRow(
+                        label: 'Your role',
+                        value: transaction.role == TransactionRole.buyer
+                            ? 'Buyer'
+                            : 'Seller',
+                      ),
+                      DetailRow(
+                        label: 'Quantity',
+                        value:
+                            '${transaction.quantity} '
+                            '${transaction.quantity == 1 ? 'head' : 'heads'}',
+                      ),
+                      DetailRow(
+                        label: isSeller ? 'Recorded' : 'Requested',
+                        value: AppFormatters.formatDateTime(
+                          transaction.createdAt,
+                        ),
+                      ),
+                      DetailRow(
+                        label: 'Last updated',
+                        value: AppFormatters.formatDateTime(
+                          transaction.updatedAt,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.md),
-              SectionCard(
-                title: 'Livestock',
+              second: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  DetailRow(
-                    label: 'Type',
-                    value: LivestockTypesScope.labelOf(
-                      context,
-                      transaction.listing.livestockType,
+                  _StatusCard(
+                    transaction: transaction,
+                    onViewStatus: onViewStatus,
+                  ),
+                  if (canViewReceipt) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: onViewReceipt,
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                        label: const Text('View receipt'),
+                      ),
                     ),
-                  ),
-                  if (transaction.listing.breed.trim().isNotEmpty)
-                    DetailRow(label: 'Breed', value: transaction.listing.breed),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Age, weight, gender and health are not part of the '
-                    'transaction record and are not shown.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SectionCard(
-                title: 'Transaction',
-                children: <Widget>[
-                  DetailRow(label: 'Reference', value: transaction.displayId),
-                  DetailRow(
-                    label: 'Your role',
-                    value: transaction.role == TransactionRole.buyer
-                        ? 'Buyer'
-                        : 'Seller',
-                  ),
-                  DetailRow(
-                    label: 'Quantity',
-                    value:
-                        '${transaction.quantity} '
-                        '${transaction.quantity == 1 ? 'head' : 'heads'}',
-                  ),
-                  DetailRow(
-                    label: isSeller ? 'Recorded' : 'Requested',
-                    value: AppFormatters.formatDateTime(transaction.createdAt),
-                  ),
-                  DetailRow(
-                    label: 'Last updated',
-                    value: AppFormatters.formatDateTime(transaction.updatedAt),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _StatusCard(transaction: transaction, onViewStatus: onViewStatus),
-              if (canViewReceipt) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: onViewReceipt,
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('View receipt'),
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              _InquiryCard(isSeller: isSeller),
-              const SizedBox(height: AppSpacing.lg),
-              if (nextSellerAction != null) ...<Widget>[
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: isBusy ? null : () => onAction(nextSellerAction),
-                    child: activeAction == nextSellerAction
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(nextSellerAction.label),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              if (canConfirmReceived) ...<Widget>[
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: isBusy
-                        ? null
-                        : () => onAction(
-                            TransactionFulfillmentAction.confirmReceived,
-                          ),
-                    icon:
-                        activeAction ==
-                            TransactionFulfillmentAction.confirmReceived
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Confirm Received'),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              if (canCancel)
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: isBusy ? null : onCancel,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  _InquiryCard(isSeller: isSeller),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (nextSellerAction != null) ...<Widget>[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: isBusy
+                            ? null
+                            : () => onAction(nextSellerAction),
+                        child: activeAction == nextSellerAction
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(nextSellerAction.label),
+                      ),
                     ),
-                    child: isCancelling
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text('Cancel $recordNoun'),
-                  ),
-                )
-              else if (hasUnknownStage)
-                Text(
-                  'Fulfillment actions are unavailable until the app is updated.',
-                  style: theme.textTheme.bodySmall,
-                )
-              else if (transaction.isPending &&
-                  nextSellerAction == null &&
-                  !canConfirmReceived)
-                Text(
-                  isSeller
-                      ? 'Waiting for the buyer to confirm receipt.'
-                      : 'Waiting for the seller to update the next fulfillment step.',
-                  style: theme.textTheme.bodySmall,
-                )
-              else if (!transaction.isPending)
-                Text(
-                  'This $recordNoun is ${_statusWord(transaction.status)} and '
-                  'cannot be changed.',
-                  style: theme.textTheme.bodySmall,
-                ),
-            ],
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  if (canConfirmReceived) ...<Widget>[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: isBusy
+                            ? null
+                            : () => onAction(
+                                TransactionFulfillmentAction.confirmReceived,
+                              ),
+                        icon:
+                            activeAction ==
+                                TransactionFulfillmentAction.confirmReceived
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.check_circle_outline, size: 18),
+                        label: const Text('Confirm Received'),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  if (canCancel)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: isBusy ? null : onCancel,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          side: const BorderSide(color: AppColors.error),
+                        ),
+                        child: isCancelling
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text('Cancel $recordNoun'),
+                      ),
+                    )
+                  else if (hasUnknownStage)
+                    Text(
+                      'Fulfillment actions are unavailable until the app is updated.',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else if (transaction.isPending &&
+                      nextSellerAction == null &&
+                      !canConfirmReceived)
+                    Text(
+                      isSeller
+                          ? 'Waiting for the buyer to confirm receipt.'
+                          : 'Waiting for the seller to update the next fulfillment step.',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else if (!transaction.isPending)
+                    Text(
+                      'This $recordNoun is ${_statusWord(transaction.status)} and '
+                      'cannot be changed.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+              ],
+            ),
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -564,8 +603,11 @@ class _StatusCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text('Status', style: theme.textTheme.titleSmall),
-              const Spacer(),
+              // Takes the room a Spacer would, but can give it up to the badge
+              // with a large font instead of overflowing.
+              Expanded(
+                child: Text('Status', style: theme.textTheme.titleSmall),
+              ),
               TransactionStatusBadge(status: transaction.status),
             ],
           ),

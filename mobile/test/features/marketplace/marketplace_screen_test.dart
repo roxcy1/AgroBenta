@@ -88,7 +88,7 @@ void main() {
       expect(find.byIcon(Icons.star_rounded), findsNothing);
     });
 
-    testWidgets('lays listings out in a two-column grid', (
+    testWidgets('lays listings out in a two-column grid on a phone', (
       WidgetTester tester,
     ) async {
       await MarketplaceHarness.pump(
@@ -102,6 +102,11 @@ void main() {
           ],
         ),
       );
+
+      // The harness surface is 800 wide, a tablet-class width; the phone grid
+      // is what this test pins down.
+      tester.view.physicalSize = const Size(390, 1800);
+      await tester.pumpAndSettle();
 
       final SliverGrid grid = tester.widget<SliverGrid>(
         find.byType(SliverGrid),
@@ -117,6 +122,60 @@ void main() {
       expect(first.dy, second.dy, reason: 'first two share a row');
       expect(first.dx, isNot(second.dx), reason: 'and sit side by side');
       expect(third.dy, greaterThan(first.dy), reason: 'the third wraps');
+    });
+
+    testWidgets('adds columns on a tablet instead of stretching the cards', (
+      WidgetTester tester,
+    ) async {
+      await MarketplaceHarness.pump(
+        tester,
+        tokenStore: tokenStore,
+        handler: (_) async => marketplaceListResponse(
+          listings: <Map<String, dynamic>>[
+            for (int id = 1; id <= 6; id++) listingJson(id: id),
+          ],
+        ),
+      );
+
+      double cardWidth() =>
+          tester.getSize(find.byType(ListingCard).first).width;
+      int columns() =>
+          (tester.widget<SliverGrid>(find.byType(SliverGrid)).gridDelegate
+                  as SliverGridDelegateWithFixedCrossAxisCount)
+              .crossAxisCount;
+
+      // iPad portrait, then landscape.
+      for (final Size size in const <Size>[Size(768, 1024), Size(1024, 768)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+
+        expect(columns(), greaterThan(2), reason: '$size');
+        expect(cardWidth(), lessThan(280), reason: 'cards stay card-sized');
+        final Offset first = tester.getTopLeft(find.byType(ListingCard).at(0));
+        final Offset third = tester.getTopLeft(find.byType(ListingCard).at(2));
+        expect(third.dy, first.dy, reason: 'three cards share the first row');
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('the grid card fits a large accessibility text size', (
+      WidgetTester tester,
+    ) async {
+      await MarketplaceHarness.pump(
+        tester,
+        tokenStore: tokenStore,
+        handler: (_) async => marketplaceListResponse(
+          listings: <Map<String, dynamic>>[listingJson(id: 12)],
+        ),
+      );
+
+      tester.view.physicalSize = const Size(360, 800);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ListingCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the grid card fits a narrow phone width', (

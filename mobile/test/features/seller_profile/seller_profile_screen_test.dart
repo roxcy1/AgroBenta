@@ -25,6 +25,7 @@ import '../../support/livestock_type_fakes.dart';
 import '../../support/marketplace_fakes.dart';
 import '../../support/seller_profile_fakes.dart';
 import '../../support/user_report_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -541,5 +542,19 @@ void main() {
     expect(find.byType(ReportUserScreen), findsOneWidget);
     expect(find.text('Reported user'), findsOneWidget);
     expect(find.text('Seller'), findsWidgets);
+  });
+
+  testWidgets('the profile lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpProfile(
+      tester,
+      handler: (RecordedRequest request) => profileHandler(
+        request,
+        bio: 'Third-generation cattle farmer in Trinidad.',
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }

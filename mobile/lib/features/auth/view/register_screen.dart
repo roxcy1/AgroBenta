@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/field_label.dart';
@@ -230,7 +231,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // A phone is narrower than this, so the constraint only matters on a
           // tablet or in landscape, where it stops the form stretching into
           // unreadable full-width fields.
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: ContentWidth.form),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,

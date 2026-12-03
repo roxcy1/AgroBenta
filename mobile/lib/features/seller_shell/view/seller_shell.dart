@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../widgets/adaptive_navigation_scaffold.dart';
 import '../../../widgets/nav_line_icon.dart';
 
 import '../../../models/transaction.dart';
@@ -12,8 +12,9 @@ import '../../profile/view/profile_screen.dart';
 import '../../seller_listings/view/seller_listings_screen.dart';
 import '../../transactions/views/transactions_screen.dart';
 
-/// The Seller Mode shell: bottom navigation over the seller-facing
-/// destinations.
+/// The Seller Mode shell: navigation over the seller-facing destinations — a
+/// bottom bar on a phone, a side rail on a wider screen
+/// ([AdaptiveNavigationScaffold]).
 ///
 /// Five destinations, in the order this phase fixes: Home, My Listings,
 /// Messages, Transactions, Profile. It is only ever built for an account whose
@@ -43,7 +44,9 @@ class _SellerShellState extends State<SellerShell> {
     final ConversationsController messaging = MessagingScope.of(context);
     final int unread = messaging.state.unreadCount(sellerMode: true);
 
-    return Scaffold(
+    return AdaptiveNavigationScaffold(
+      selectedIndex: _index,
+      onDestinationSelected: (int index) => setState(() => _index = index),
       body: IndexedStack(
         index: _index,
         children: <Widget>[
@@ -62,45 +65,35 @@ class _SellerShellState extends State<SellerShell> {
           const ProfileScreen(),
         ],
       ),
-      // A hairline separates the bar from the content, as on the app bar.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+      // The proposal's line icons: a selected tab keeps the same outline
+      // and only turns brand green (the theme colours it).
+      destinations: <NavigationDestination>[
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.home),
+          label: 'Home',
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (int index) => setState(() => _index = index),
-          // The proposal's line icons: a selected tab keeps the same outline
-          // and only turns brand green (the theme colours it).
-          destinations: <NavigationDestination>[
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.home),
-              label: 'Home',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.listings),
-              label: 'My Listings',
-            ),
-            NavigationDestination(
-              icon: unread > 0
-                  ? Badge(
-                      label: Text(unread > 99 ? '99+' : '$unread'),
-                      child: const NavLineIcon(NavGlyph.messages),
-                    )
-                  : const NavLineIcon(NavGlyph.messages),
-              label: 'Messages',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.transactions),
-              label: 'Transactions',
-            ),
-            const NavigationDestination(
-              icon: NavLineIcon(NavGlyph.profile),
-              label: 'Profile',
-            ),
-          ],
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.listings),
+          label: 'My Listings',
         ),
-      ),
+        NavigationDestination(
+          icon: unread > 0
+              ? Badge(
+                  label: Text(unread > 99 ? '99+' : '$unread'),
+                  child: const NavLineIcon(NavGlyph.messages),
+                )
+              : const NavLineIcon(NavGlyph.messages),
+          label: 'Messages',
+        ),
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.transactions),
+          label: 'Transactions',
+        ),
+        const NavigationDestination(
+          icon: NavLineIcon(NavGlyph.profile),
+          label: 'Profile',
+        ),
+      ],
     );
   }
 }

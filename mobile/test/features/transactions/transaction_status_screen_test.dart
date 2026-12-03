@@ -20,6 +20,7 @@ import '../../support/auth_fakes.dart';
 import '../../support/messaging_fakes.dart';
 import '../../support/offer_fakes.dart';
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -394,6 +395,14 @@ void main() {
     await settle(tester, frames: 12);
     expect(find.text('Loading status'), findsNothing);
     expect(find.text('Transaction Progress'), findsOneWidget);
+  });
+
+  testWidgets('the status screen lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpStatus(tester, (_) async => transactionDetailResponse());
+
+    await expectLaysOutAcrossViewports(tester, settle: () => settle(tester));
   });
 }
 

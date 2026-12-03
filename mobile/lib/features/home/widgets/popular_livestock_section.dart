@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/popular_livestock_category.dart';
@@ -85,7 +86,17 @@ class PopularLivestockSection extends StatelessWidget {
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             const double spacing = AppSpacing.sm;
-            final double width = (constraints.maxWidth - spacing) / 2;
+            // Two to a row on a phone; up to all four in one row on a
+            // tablet, instead of two cards stretched across the screen.
+            final int columns = adaptiveColumnCount(
+              constraints.maxWidth,
+              minTileWidth: 200,
+              spacing: spacing,
+              minColumns: 2,
+              maxColumns: 4,
+            );
+            final double width =
+                (constraints.maxWidth - (columns - 1) * spacing) / columns;
 
             return Wrap(
               spacing: spacing,

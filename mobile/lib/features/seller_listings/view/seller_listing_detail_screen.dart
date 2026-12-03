@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -134,6 +135,9 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Mark this listing as sold?'),
         content: const Text(
           'The sale is complete. This listing will stay on your record as sold '
@@ -171,6 +175,9 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Deactivate this listing?'),
         content: const Text(
           'It will disappear from the Marketplace. Existing reservations and '
@@ -199,6 +206,9 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Reactivate this listing?'),
         content: const Text(
           'This listing will appear in the Marketplace again. Existing '
@@ -226,6 +236,9 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Delete this listing?'),
         content: Text(
           '"${current.title}" will be removed permanently. This cannot be undone.',
@@ -266,97 +279,92 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     // the back and edit buttons float over it.
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (BuildContext context, Widget? child) {
-          final Listing listing = _current();
-          final SellerListingState state = _controller.state;
-          final bool busy =
-              state.isActioning && state.actionListingId == listing.id;
-          final bool inventoryKnown = !listing.inventoryReconciliationRequired;
-          final bool canEdit =
-              inventoryKnown && SellerListingController.canEdit(listing);
-          // An active listing carries Edit in the bottom bar, beside Mark as
-          // sold; every other editable state keeps it over the photo.
-          final bool editInBar =
-              canEdit && SellerListingController.canMarkSold(listing);
-          final double topInset = MediaQuery.paddingOf(context).top;
+      // Side insets only (a landscape notch): the photo runs under the status
+      // bar and the action bar keeps its own bottom inset.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: AdaptiveContent(
+          // Photos beside the details from the expanded width, one
+          // list-width column below it.
+          maxWidth: MediaQuery.sizeOf(context).width >= AppBreakpoints.expanded
+              ? ContentWidth.wide
+              : ContentWidth.list,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final Listing listing = _current();
+              final SellerListingState state = _controller.state;
+              final bool busy =
+                  state.isActioning && state.actionListingId == listing.id;
+              final bool inventoryKnown =
+                  !listing.inventoryReconciliationRequired;
+              final bool canEdit =
+                  inventoryKnown && SellerListingController.canEdit(listing);
+              // An active listing carries Edit in the bottom bar, beside Mark
+              // as sold; every other editable state keeps it over the photo.
+              final bool editInBar =
+                  canEdit && SellerListingController.canMarkSold(listing);
+              final double topInset = MediaQuery.paddingOf(context).top;
 
-          return Column(
-            children: <Widget>[
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
+              final Widget floatingButtons = Positioned(
+                left: AppSpacing.sm,
+                right: AppSpacing.sm,
+                top: topInset + AppSpacing.xs,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    Stack(
-                      children: <Widget>[
-                        ListingPhotoCarousel(
-                          listing: listing,
-                          height: _galleryHeight + topInset,
-                        ),
-                        Positioned(
-                          left: AppSpacing.sm,
-                          right: AppSpacing.sm,
-                          top: topInset + AppSpacing.xs,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: <Widget>[
-                              _FloatingButton(
-                                icon: Icons.arrow_back,
-                                tooltip: 'Back',
-                                onPressed: () =>
-                                    Navigator.of(context).maybePop(),
-                              ),
-                              if (canEdit && !editInBar)
-                                _FloatingButton(
-                                  icon: Icons.edit_outlined,
-                                  tooltip: 'Edit listing',
-                                  onPressed: _edit,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    _FloatingButton(
+                      icon: Icons.arrow_back,
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.screenGutter),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _Summary(
-                            listing: listing,
-                            message: state.actionMessage,
-                            conflict: state.conflictMessage,
-                            error: _actionError(state),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _FactsGrid(listing: listing),
-                          if (listing.hasEstimatedMeasurement) ...<Widget>[
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'Estimated age or weight is provided by the '
-                              'seller and is not independently verified.',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(color: AppColors.textSecondary),
-                            ),
-                          ],
-                          ..._details(listing),
-                          if (listing.createdAt != null) ...<Widget>[
-                            const SizedBox(height: AppSpacing.md),
-                            Text(
-                              'Created '
-                              '${AppFormatters.formatDateTime(listing.createdAt!)}'
-                              '${listing.updatedAt != null ? ' · updated ${AppFormatters.formatDateTime(listing.updatedAt!)}' : ''}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
+                    if (canEdit && !editInBar)
+                      _FloatingButton(
+                        icon: Icons.edit_outlined,
+                        tooltip: 'Edit listing',
+                        onPressed: _edit,
                       ),
-                    ),
                   ],
                 ),
-              ),
-              _ActionBar(
+              );
+              final Widget details = Padding(
+                padding: const EdgeInsets.all(AppSpacing.screenGutter),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _Summary(
+                      listing: listing,
+                      message: state.actionMessage,
+                      conflict: state.conflictMessage,
+                      error: _actionError(state),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _FactsGrid(listing: listing),
+                    if (listing.hasEstimatedMeasurement) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Estimated age or weight is provided by the '
+                        'seller and is not independently verified.',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                    ..._details(listing),
+                    if (listing.createdAt != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Created '
+                        '${AppFormatters.formatDateTime(listing.createdAt!)}'
+                        '${listing.updatedAt != null ? ' · updated ${AppFormatters.formatDateTime(listing.updatedAt!)}' : ''}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
+                ),
+              );
+              final Widget actions = _ActionBar(
                 listing: listing,
                 busy: busy,
                 onEdit: editInBar ? _edit : null,
@@ -365,10 +373,98 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
                 onDeactivate: _deactivate,
                 onReactivate: _reactivate,
                 onDelete: _delete,
-              ),
-            ],
-          );
-        },
+              );
+
+              return LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  if (constraints.maxWidth >= AppBreakpoints.expanded) {
+                    // A tablet (or phone) in landscape: the photos at full
+                    // height beside the details, as on the buyer's detail,
+                    // with the actions pinned under the details.
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          flex: 11,
+                          child: Stack(
+                            children: <Widget>[
+                              ListingPhotoCarousel(
+                                listing: listing,
+                                height: constraints.maxHeight,
+                              ),
+                              floatingButtons,
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 9,
+                          child: Column(
+                            children: <Widget>[
+                              Expanded(
+                                child: SafeArea(
+                                  left: false,
+                                  right: false,
+                                  bottom: false,
+                                  child: ListView(
+                                    padding: EdgeInsets.zero,
+                                    children: <Widget>[details],
+                                  ),
+                                ),
+                              ),
+                              actions,
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: ListView(
+                          padding: EdgeInsets.zero,
+                          children: <Widget>[
+                            Stack(
+                              children: <Widget>[
+                                LayoutBuilder(
+                                  builder:
+                                      (
+                                        BuildContext context,
+                                        BoxConstraints constraints,
+                                      ) {
+                                        // Inside a list the height is unbounded, so
+                                        // the screen's height caps it in landscape.
+                                        final double height =
+                                            adaptiveGalleryHeight(
+                                              BoxConstraints(
+                                                maxWidth: constraints.maxWidth,
+                                                maxHeight: MediaQuery.sizeOf(
+                                                  context,
+                                                ).height,
+                                              ),
+                                              base: _galleryHeight,
+                                            );
+                                        return ListingPhotoCarousel(
+                                          listing: listing,
+                                          height: height + topInset,
+                                        );
+                                      },
+                                ),
+                                floatingButtons,
+                              ],
+                            ),
+                            details,
+                          ],
+                        ),
+                      ),
+                      actions,
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -516,32 +612,50 @@ class _Summary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xxs),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: <Widget>[
-            Text(
-              AppFormatters.formatMoney(listing.askingPrice) ??
-                  listing.askingPrice ??
-                  'Price not set',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: AppColors.primary,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                listing.location ?? 'Location not set',
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.end,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                // Never wider than two thirds of the row: with a large
+                // accessibility font the whole price scales down to fit
+                // rather than overflowing or losing digits.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 2 / 3,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      AppFormatters.formatMoney(listing.askingPrice) ??
+                          listing.askingPrice ??
+                          'Price not set',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: AppColors.primary,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    listing.location ?? 'Location not set',
+                    style: theme.textTheme.bodySmall,
+                    textAlign: TextAlign.end,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );

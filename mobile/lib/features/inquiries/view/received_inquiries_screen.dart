@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/realtime/realtime_scope.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/inquiry.dart';
@@ -158,119 +159,123 @@ class _ReceivedInquiriesScreenState extends State<ReceivedInquiriesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Received Inquiries')),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenGutter,
-                AppSpacing.md,
-                AppSpacing.screenGutter,
-                AppSpacing.xs,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.list,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenGutter,
+                  AppSpacing.md,
+                  AppSpacing.screenGutter,
+                  AppSpacing.xs,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Buyer inquiries', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Questions buyers sent about your listings.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('Buyer inquiries', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Questions buyers sent about your listings.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (BuildContext context, Widget? child) {
-                  final ReceivedInquiriesState state = _controller.state;
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (BuildContext context, Widget? child) {
+                    final ReceivedInquiriesState state = _controller.state;
 
-                  if (state.status == ReceivedInquiriesStatus.loading ||
-                      state.status == ReceivedInquiriesStatus.initial) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+                    if (state.status == ReceivedInquiriesStatus.loading ||
+                        state.status == ReceivedInquiriesStatus.initial) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                  if (state.status == ReceivedInquiriesStatus.failed) {
-                    return ReceivedInquiriesErrorState(
-                      message: state.errorMessage ?? 'Something went wrong.',
-                      onRetry: _controller.loadInitial,
-                    );
-                  }
+                    if (state.status == ReceivedInquiriesStatus.failed) {
+                      return ReceivedInquiriesErrorState(
+                        message: state.errorMessage ?? 'Something went wrong.',
+                        onRetry: _controller.loadInitial,
+                      );
+                    }
 
-                  if (state.isEmpty) {
+                    if (state.isEmpty) {
+                      return RefreshIndicator(
+                        onRefresh: _controller.refresh,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: <Widget>[
+                            SizedBox(
+                              height: MediaQuery.sizeOf(context).height * 0.2,
+                            ),
+                            const ReceivedInquiriesEmptyState(),
+                          ],
+                        ),
+                      );
+                    }
+
                     return RefreshIndicator(
                       onRefresh: _controller.refresh,
-                      child: ListView(
+                      child: ListView.separated(
+                        controller: _scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: <Widget>[
-                          SizedBox(
-                            height: MediaQuery.sizeOf(context).height * 0.2,
-                          ),
-                          const ReceivedInquiriesEmptyState(),
-                        ],
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenGutter,
+                          AppSpacing.sm,
+                          AppSpacing.screenGutter,
+                          0,
+                        ),
+                        itemCount: state.inquiries.length + 1,
+                        separatorBuilder: (BuildContext context, int index) =>
+                            const SizedBox(height: AppSpacing.sm),
+                        itemBuilder: (BuildContext context, int index) {
+                          if (index >= state.inquiries.length) {
+                            return PagedListLoadMoreFooter(
+                              isLoading:
+                                  state.status ==
+                                  ReceivedInquiriesStatus.loadingMore,
+                              hasMore: state.hasMorePages,
+                              errorMessage: state.loadMoreErrorMessage,
+                              onLoadMore: _controller.loadMore,
+                            );
+                          }
+                          final ReceivedInquiry inquiry =
+                              state.inquiries[index];
+                          if (index == 0 && state.refreshErrorMessage != null) {
+                            return Column(
+                              children: <Widget>[
+                                PagedListRefreshNotice(
+                                  message: state.refreshErrorMessage!,
+                                  onRetry: _controller.refresh,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                ReceivedInquiryCard(
+                                  inquiry: inquiry,
+                                  onMakeOffer: _makeOfferAction(inquiry),
+                                  onOpenConversation: inquiry.buyer == null
+                                      ? null
+                                      : () => _openConversation(inquiry),
+                                ),
+                              ],
+                            );
+                          }
+                          return ReceivedInquiryCard(
+                            inquiry: inquiry,
+                            onMakeOffer: _makeOfferAction(inquiry),
+                            onOpenConversation: inquiry.buyer == null
+                                ? null
+                                : () => _openConversation(inquiry),
+                          );
+                        },
                       ),
                     );
-                  }
-
-                  return RefreshIndicator(
-                    onRefresh: _controller.refresh,
-                    child: ListView.separated(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.screenGutter,
-                        AppSpacing.sm,
-                        AppSpacing.screenGutter,
-                        0,
-                      ),
-                      itemCount: state.inquiries.length + 1,
-                      separatorBuilder: (BuildContext context, int index) =>
-                          const SizedBox(height: AppSpacing.sm),
-                      itemBuilder: (BuildContext context, int index) {
-                        if (index >= state.inquiries.length) {
-                          return PagedListLoadMoreFooter(
-                            isLoading:
-                                state.status ==
-                                ReceivedInquiriesStatus.loadingMore,
-                            hasMore: state.hasMorePages,
-                            errorMessage: state.loadMoreErrorMessage,
-                            onLoadMore: _controller.loadMore,
-                          );
-                        }
-                        final ReceivedInquiry inquiry = state.inquiries[index];
-                        if (index == 0 && state.refreshErrorMessage != null) {
-                          return Column(
-                            children: <Widget>[
-                              PagedListRefreshNotice(
-                                message: state.refreshErrorMessage!,
-                                onRetry: _controller.refresh,
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              ReceivedInquiryCard(
-                                inquiry: inquiry,
-                                onMakeOffer: _makeOfferAction(inquiry),
-                                onOpenConversation: inquiry.buyer == null
-                                    ? null
-                                    : () => _openConversation(inquiry),
-                              ),
-                            ],
-                          );
-                        }
-                        return ReceivedInquiryCard(
-                          inquiry: inquiry,
-                          onMakeOffer: _makeOfferAction(inquiry),
-                          onOpenConversation: inquiry.buyer == null
-                              ? null
-                              : () => _openConversation(inquiry),
-                        );
-                      },
-                    ),
-                  );
-                },
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

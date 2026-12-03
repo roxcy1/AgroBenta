@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
 import '../../support/transaction_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -201,6 +202,18 @@ void main() {
     );
     expect(find.text('TRX-001'), findsOneWidget);
     expect(saver.calls, 1);
+  });
+
+  testWidgets('the receipt lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await pumpReceipt(
+      tester,
+      (_) async =>
+          transactionReceiptResponse(receipt: transactionReceiptJson()),
+    );
+
+    await expectLaysOutAcrossViewports(tester);
   });
 }
 

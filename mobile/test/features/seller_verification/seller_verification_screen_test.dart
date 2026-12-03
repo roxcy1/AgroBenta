@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 import '../../support/auth_fakes.dart';
 import '../../support/seller_verification_app_harness.dart';
 import '../../support/seller_verification_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   late FakeTokenStore tokenStore;
@@ -1203,5 +1204,21 @@ void main() {
       );
       expect(next.onPressed, isNull);
     });
+  });
+
+  testWidgets('the application lays out on every phone and tablet size', (
+    WidgetTester tester,
+  ) async {
+    await SellerVerificationHarness.pump(
+      tester,
+      tokenStore: tokenStore,
+      handler: (_) async => sellerVerificationNotFoundResponse(),
+    );
+    await expectLaysOutAcrossViewports(tester);
+
+    // The first form step, after the introduction.
+    tester.view.physicalSize = const Size(390, 844);
+    await tapFilled(tester, 'Get Started');
+    await expectLaysOutAcrossViewports(tester);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../models/transaction_receipt.dart';
@@ -38,10 +39,13 @@ class TransactionReceiptScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Purchase Receipt')),
       body: SafeArea(
-        child: _ReceiptBody(
-          transactionId: transactionId,
-          gallerySaver: gallerySaver,
-          pngExporter: pngExporter,
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.reading,
+          child: _ReceiptBody(
+            transactionId: transactionId,
+            gallerySaver: gallerySaver,
+            pngExporter: pngExporter,
+          ),
         ),
       ),
     );

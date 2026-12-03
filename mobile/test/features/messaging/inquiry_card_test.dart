@@ -1,3 +1,4 @@
+import 'package:agrobenta_mobile/core/layout/adaptive_layout.dart';
 import 'package:agrobenta_mobile/core/theme/app_theme.dart';
 import 'package:agrobenta_mobile/features/messaging/widgets/message_bubble.dart';
 import 'package:agrobenta_mobile/models/message.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/messaging_fakes.dart';
+import '../../support/responsive_viewports.dart';
 
 void main() {
   Future<void> pumpBubble(
@@ -78,5 +80,61 @@ void main() {
 
     expect(find.text('Yes, still available.'), findsOneWidget);
     expect(find.text('Inquiry'), findsNothing);
+  });
+
+  testWidgets('the card and a long bubble lay out on every size', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          // A thread scrolls, as the chat's message list does.
+          body: ListView(
+            children: <Widget>[
+              MessageBubble(
+                message: Message.fromJson(
+                  messageJson(
+                    inquiry: inquiryCardJson(
+                      title: 'Brahman Bull, Two Years Old, Vaccinated',
+                      askingPrice: '1250000.00',
+                      requestedQuantity: 12,
+                      collectionMethod: 'buyer_arranged_transportation',
+                      message:
+                          'Good day! Is this still available, and can we '
+                          'arrange a pickup this weekend at the farm?',
+                    ),
+                  ),
+                ),
+                isMine: false,
+                isPlaceholder: false,
+              ),
+              MessageBubble(
+                message: Message.fromJson(
+                  messageJson(
+                    id: 2,
+                    body:
+                        'Yes, it is still available. The farm is open from '
+                        'seven in the morning until five in the afternoon, '
+                        'and the road is passable for a truck.',
+                  ),
+                ),
+                isMine: true,
+                isPlaceholder: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await expectLaysOutAcrossViewports(tester);
+
+    // The last viewport is a landscape iPad: a bubble takes its share of the
+    // chat column, which stops at the list width, not of the whole screen.
+    expect(
+      tester.getSize(find.textContaining('Yes, it is still available')).width,
+      lessThanOrEqualTo(ContentWidth.list * 0.75),
+    );
   });
 }

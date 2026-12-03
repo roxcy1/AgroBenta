@@ -36,6 +36,10 @@ void main() {
 
   testWidgets('the seller shell has only the five approved destinations in '
       'order', (WidgetTester tester) async {
+    // A phone: the bottom bar's destinations are the ones under test.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final AccountModeShellHarness harness = await AccountModeShellHarness.pump(
       tester,
     );

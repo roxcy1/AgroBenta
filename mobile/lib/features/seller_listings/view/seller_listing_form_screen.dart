@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
@@ -926,120 +929,154 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
         title: Text(_isEditing ? 'Edit listing' : 'Create a listing'),
       ),
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (BuildContext context, Widget? child) {
-            final SellerListingState state = _controller.state;
-            final bool busy = _submitting || state.isActioning;
+        child: AdaptiveContent(
+          maxWidth: ContentWidth.reading,
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (BuildContext context, Widget? child) {
+              final SellerListingState state = _controller.state;
+              final bool busy = _submitting || state.isActioning;
 
-            // The approved design: the three steps across the top, the
-            // current step's fields below, and Back / Continue pinned to the
-            // bottom edge instead of trailing the fields.
-            return Column(
-              children: <Widget>[
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Form(
-                      key: _formKey,
-                      child: LayoutBuilder(
-                        builder:
-                            (BuildContext context, BoxConstraints constraints) {
-                              // Flutter's horizontal Stepper lays its title
-                              // labels out at intrinsic width. At 320-360dp
-                              // the full "Information" label plus the default
-                              // 24dp header padding exceeds the viewport, so
-                              // the compact header uses a short label and
-                              // tighter spacing. Larger screens keep the
-                              // original design.
-                              final bool compact = constraints.maxWidth < 420;
-                              Widget title(String full, String short) {
-                                return compact
-                                    ? SizedBox(
-                                        width: 48,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: Text(short),
-                                        ),
-                                      )
-                                    : Text(full);
-                              }
+              // The approved design: the three steps across the top, the
+              // current step's fields below, and Back / Continue pinned to the
+              // bottom edge instead of trailing the fields.
+              return Column(
+                children: <Widget>[
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Form(
+                        key: _formKey,
+                        child: LayoutBuilder(
+                          builder: (BuildContext context, BoxConstraints constraints) {
+                            // Flutter's horizontal Stepper lays its title
+                            // labels out at intrinsic width. At 320-360dp
+                            // the full "Information" label plus the default
+                            // 24dp header padding exceeds the viewport, so
+                            // the compact header uses a short label and
+                            // tighter spacing. Larger screens keep the
+                            // original design.
+                            final bool compact = constraints.maxWidth < 420;
+                            Widget title(String full, String short) {
+                              return compact
+                                  ? SizedBox(
+                                      width: 48,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(short),
+                                      ),
+                                    )
+                                  : Text(full);
+                            }
 
-                              return Stepper(
-                                type: StepperType.horizontal,
-                                elevation: 0,
-                                margin: EdgeInsets.zero,
-                                headerPadding: EdgeInsets.symmetric(
-                                  horizontal: compact ? 4 : 24,
+                            // Never shorter than the step headers plus a little
+                            // content: with the keyboard open on a landscape
+                            // phone the pinned Back/Continue bar leaves less,
+                            // so the form scrolls instead of overflowing. With
+                            // room to spare this never scrolls. One tree at
+                            // every height, so the keyboard opening never
+                            // remounts the focused field.
+                            return SingleChildScrollView(
+                              child: SizedBox(
+                                height: math.max(constraints.maxHeight, 240),
+                                child: Stepper(
+                                  type: StepperType.horizontal,
+                                  elevation: 0,
+                                  margin: EdgeInsets.zero,
+                                  // The Stepper's own number, but scaled down
+                                  // to its fixed 24dp circle when a large
+                                  // accessibility font would clip it.
+                                  // Identical at the default size; other
+                                  // states keep the Stepper's icons.
+                                  stepIconBuilder:
+                                      (int index, StepState state) =>
+                                          state == StepState.indexed ||
+                                              state == StepState.disabled
+                                          ? FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                '${index + 1}',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            )
+                                          : null,
+                                  headerPadding: EdgeInsets.symmetric(
+                                    horizontal: compact ? 4 : 24,
+                                  ),
+                                  stepIconMargin: compact
+                                      ? const EdgeInsets.only(right: 4)
+                                      : null,
+                                  currentStep: _step,
+                                  onStepContinue: busy ? null : _onStepContinue,
+                                  onStepCancel: busy ? null : _onStepCancel,
+                                  // The actions live in the pinned bar below.
+                                  controlsBuilder:
+                                      (
+                                        BuildContext context,
+                                        ControlsDetails details,
+                                      ) => const SizedBox.shrink(),
+                                  steps: <Step>[
+                                    Step(
+                                      title: title('Information', 'Info'),
+                                      isActive: _step >= 0,
+                                      state: _step > 0
+                                          ? StepState.complete
+                                          : StepState.indexed,
+                                      content: _buildInformationStep(state),
+                                    ),
+                                    Step(
+                                      title: title('Details', 'Details'),
+                                      isActive: _step >= 1,
+                                      state: _step > 1
+                                          ? StepState.complete
+                                          : (_step == 1
+                                                ? StepState.indexed
+                                                : StepState.disabled),
+                                      content: _buildDetailsStep(state),
+                                    ),
+                                    Step(
+                                      title: title('Review', 'Review'),
+                                      isActive: _step >= 2,
+                                      state: _step == 2
+                                          ? StepState.indexed
+                                          : StepState.disabled,
+                                      content: _buildReviewStep(state),
+                                    ),
+                                  ],
                                 ),
-                                stepIconMargin: compact
-                                    ? const EdgeInsets.only(right: 4)
-                                    : null,
-                                currentStep: _step,
-                                onStepContinue: busy ? null : _onStepContinue,
-                                onStepCancel: busy ? null : _onStepCancel,
-                                // The actions live in the pinned bar below.
-                                controlsBuilder:
-                                    (
-                                      BuildContext context,
-                                      ControlsDetails details,
-                                    ) => const SizedBox.shrink(),
-                                steps: <Step>[
-                                  Step(
-                                    title: title('Information', 'Info'),
-                                    isActive: _step >= 0,
-                                    state: _step > 0
-                                        ? StepState.complete
-                                        : StepState.indexed,
-                                    content: _buildInformationStep(state),
-                                  ),
-                                  Step(
-                                    title: title('Details', 'Details'),
-                                    isActive: _step >= 1,
-                                    state: _step > 1
-                                        ? StepState.complete
-                                        : (_step == 1
-                                              ? StepState.indexed
-                                              : StepState.disabled),
-                                    content: _buildDetailsStep(state),
-                                  ),
-                                  Step(
-                                    title: title('Review', 'Review'),
-                                    isActive: _step >= 2,
-                                    state: _step == 2
-                                        ? StepState.indexed
-                                        : StepState.disabled,
-                                    content: _buildReviewStep(state),
-                                  ),
-                                ],
-                              );
-                            },
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
-                ),
-                _FormActionBar(
-                  backKey: _step == 2
-                      ? const ValueKey<String>('listing-review-back')
-                      : null,
-                  // On the first step Back leaves the form, as the close
-                  // button does; afterwards it returns to the previous step.
-                  onBack: busy
-                      ? null
-                      : (_step == 0
-                            ? () => Navigator.of(context).maybePop()
-                            : _onStepCancel),
-                  primaryLabel: _step == 2
-                      ? (_isEditing ? 'Save changes' : 'Save as draft')
-                      : 'Continue',
-                  onPrimary: busy
-                      ? null
-                      : (_step == 2 ? _save : _onStepContinue),
-                  busy: busy && _step == 2,
-                ),
-              ],
-            );
-          },
+                  _FormActionBar(
+                    backKey: _step == 2
+                        ? const ValueKey<String>('listing-review-back')
+                        : null,
+                    // On the first step Back leaves the form, as the close
+                    // button does; afterwards it returns to the previous step.
+                    onBack: busy
+                        ? null
+                        : (_step == 0
+                              ? () => Navigator.of(context).maybePop()
+                              : _onStepCancel),
+                    primaryLabel: _step == 2
+                        ? (_isEditing ? 'Save changes' : 'Save as draft')
+                        : 'Continue',
+                    onPrimary: busy
+                        ? null
+                        : (_step == 2 ? _save : _onStepContinue),
+                    busy: busy && _step == 2,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1296,54 +1333,69 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
               ).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: _TextField(
-                    controller: _weightValue,
-                    label: 'Weight',
-                    hint: 'e.g. 320',
-                    helper:
-                        'Required. Per animal, not the combined weight of the group.',
-                    validator: (String? value) =>
-                        _legacyWeightIncomplete && (value ?? '').trim().isEmpty
-                        ? null
-                        : validateWeightValue(value),
-                    serverErrors: state.validationErrors['weight_value'],
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+            // Side by side, or stacked when the column is too narrow for the
+            // unit names: a 320dp phone, a narrow split-screen pane, or a
+            // large accessibility font.
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final Widget weight = _TextField(
+                  controller: _weightValue,
+                  label: 'Weight',
+                  hint: 'e.g. 320',
+                  helper:
+                      'Required. Per animal, not the combined weight of the group.',
+                  validator: (String? value) =>
+                      _legacyWeightIncomplete && (value ?? '').trim().isEmpty
+                      ? null
+                      : validateWeightValue(value),
+                  serverErrors: state.validationErrors['weight_value'],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: const <TextInputFormatter>[
+                    DecimalInputFormatter(),
+                  ],
+                );
+                final Widget unit = _Dropdown<String>(
+                  label: 'Weight unit',
+                  value: _weightUnit,
+                  items: const <DropdownMenuItem<String>>[
+                    DropdownMenuItem<String>(
+                      value: 'kg',
+                      child: Text('Kilograms'),
                     ),
-                    inputFormatters: const <TextInputFormatter>[
-                      DecimalInputFormatter(),
+                    DropdownMenuItem<String>(
+                      value: 'lb',
+                      child: Text('Pounds'),
+                    ),
+                  ],
+                  onChanged: _handleWeightUnitChanged,
+                  validator: (String? value) =>
+                      state.validationErrors['weight_unit']?.first ??
+                      (_legacyWeightIncomplete &&
+                              _weightValue.text.trim().isEmpty
+                          ? null
+                          : validateWeightUnit(value)),
+                );
+                if (constraints.maxWidth <
+                    MediaQuery.textScalerOf(context).scale(340)) {
+                  return Column(
+                    children: <Widget>[
+                      weight,
+                      const SizedBox(height: AppSpacing.md),
+                      unit,
                     ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _Dropdown<String>(
-                    label: 'Weight unit',
-                    value: _weightUnit,
-                    items: const <DropdownMenuItem<String>>[
-                      DropdownMenuItem<String>(
-                        value: 'kg',
-                        child: Text('Kilograms'),
-                      ),
-                      DropdownMenuItem<String>(
-                        value: 'lb',
-                        child: Text('Pounds'),
-                      ),
-                    ],
-                    onChanged: _handleWeightUnitChanged,
-                    validator: (String? value) =>
-                        state.validationErrors['weight_unit']?.first ??
-                        (_legacyWeightIncomplete &&
-                                _weightValue.text.trim().isEmpty
-                            ? null
-                            : validateWeightUnit(value)),
-                  ),
-                ),
-              ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: weight),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: unit),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: AppSpacing.md),
             _Dropdown<String>(

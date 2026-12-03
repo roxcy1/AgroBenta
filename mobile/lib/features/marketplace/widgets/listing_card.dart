@@ -1,11 +1,46 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_formatters.dart';
 import '../../../models/listing.dart';
 import '../../../widgets/verified_seller_badge.dart';
 import 'listing_photo.dart';
+
+/// Narrowest a [ListingCard] gets before the grid drops a column. Two columns
+/// always fit on a phone; a tablet gets as many as fit at this width.
+const double _minCardWidth = 180;
+
+/// The grid geometry shared by every grid of [ListingCard]s.
+///
+/// [width] is the width the tiles may use (inside the grid's padding). The
+/// column count follows the width — two on a phone, more on a tablet or in
+/// landscape — so cards keep a phone-like size instead of growing with the
+/// screen. Each tile is the 4:3 photo plus [textHeight] for the text block,
+/// grown with the user's text size so large accessibility fonts do not clip.
+/// One extent per row keeps the columns pixel-aligned whatever the seller
+/// wrote.
+SliverGridDelegateWithFixedCrossAxisCount listingCardGridDelegate({
+  required double width,
+  required double spacing,
+  required double textHeight,
+  required TextScaler textScaler,
+}) {
+  final int columns = adaptiveColumnCount(
+    width,
+    minTileWidth: _minCardWidth,
+    spacing: spacing,
+    minColumns: 2,
+  );
+  final double itemWidth = (width - (columns - 1) * spacing) / columns;
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    mainAxisSpacing: spacing,
+    crossAxisSpacing: spacing,
+    mainAxisExtent: (itemWidth * 3 / 4) + textScaler.scale(textHeight),
+  );
+}
 
 /// One listing in the marketplace list.
 ///
@@ -64,23 +99,39 @@ class ListingCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          listing.seller.name,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (listing.seller.isVerified) ...<Widget>[
-                        const SizedBox(width: AppSpacing.xxs),
-                        const VerifiedSellerBadge(compact: true),
-                      ],
-                    ],
+                  LayoutBuilder(
+                    builder:
+                        (BuildContext context, BoxConstraints constraints) {
+                          return Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  listing.seller.name,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (listing.seller.isVerified) ...<Widget>[
+                                const SizedBox(width: AppSpacing.xxs),
+                                // At most half the row: with a large
+                                // accessibility font the badge shrinks to fit
+                                // a narrow card instead of overflowing it.
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: constraints.maxWidth / 2,
+                                  ),
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: VerifiedSellerBadge(compact: true),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                   ),
                   const SizedBox(height: AppSpacing.xxxs),
                   _MetaRow(

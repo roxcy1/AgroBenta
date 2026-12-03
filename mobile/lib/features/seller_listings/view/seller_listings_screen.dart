@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_input_border.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -100,6 +101,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Delete this listing?'),
         content: Text(
           '"${listing.title}" will be removed permanently. This cannot be '
@@ -137,6 +141,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Submit for review?'),
         content: const Text(
           'An administrator will review this listing. Once submitted you cannot '
@@ -188,6 +195,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Mark this listing as sold?'),
         content: const Text(
           'The sale is complete. This listing will stay on your record as sold '
@@ -218,6 +228,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Deactivate this listing?'),
         content: const Text(
           'It will no longer appear in the Marketplace. Existing reservations '
@@ -243,6 +256,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        // Scrolls when a small, landscape or large-text screen is
+        // too short for the message, instead of cutting it off.
+        scrollable: true,
         title: const Text('Reactivate this listing?'),
         content: const Text(
           'This listing will be visible in the Marketplace again. Existing '
@@ -341,7 +357,9 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 640),
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentWidth.wide,
+                    ),
                     child: RefreshIndicator(
                       onRefresh: _controller.refresh,
                       child: switch (state.status) {
@@ -353,8 +371,15 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
                         SellerListingStatus.failed => ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: <Widget>[
-                            SizedBox(
-                              height: MediaQuery.sizeOf(context).height * 0.5,
+                            // At least this tall, so the message sits
+                            // mid-screen, but free to grow on a short landscape
+                            // screen or with a large font instead of
+                            // overflowing.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight:
+                                    MediaQuery.sizeOf(context).height * 0.5,
+                              ),
                               child: SellerListingsErrorState(
                                 message:
                                     state.errorMessage ??
@@ -367,8 +392,15 @@ class _SellerListingsScreenState extends State<SellerListingsScreen> {
                         _ when state.listings.isEmpty => ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: <Widget>[
-                            SizedBox(
-                              height: MediaQuery.sizeOf(context).height * 0.5,
+                            // At least this tall, so the message sits
+                            // mid-screen, but free to grow on a short landscape
+                            // screen or with a large font instead of
+                            // overflowing.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight:
+                                    MediaQuery.sizeOf(context).height * 0.5,
+                              ),
                               child: SellerListingsEmptyState(
                                 isFiltered: state.hasActiveQuery,
                                 onCreate: _openCreate,
@@ -427,46 +459,72 @@ class _ListingList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      controller: scrollController,
-      // Always scrollable so pull-to-refresh works even on a list of two.
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.sm,
-        AppSpacing.screenGutter,
-        96,
-      ),
-      itemCount: state.listings.length + 1,
-      separatorBuilder: (BuildContext context, int index) =>
-          const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (BuildContext context, int index) {
-        if (index == state.listings.length) {
-          return _ListFooter(state: state, onLoadMore: controller.loadMore);
-        }
-
-        final Listing listing = state.listings[index];
-        return SellerListingCard(
-          listing: listing,
-          busy: state.isActioning && state.actionListingId == listing.id,
-          onTap: () => onOpen(listing),
-          onSubmit: () => onSubmit(listing),
-          onMarkSold: () => onMarkSold(listing),
-          onDeactivate: () => onDeactivate(listing),
-          onReactivate: () => onReactivate(listing),
-          // The row's context, which is a descendant of the `Navigator`. A
-          // `StatelessWidget` has no `context` of its own to reach for, and
-          // holding the enclosing `State`'s would outlive the row.
-          onEdit: () => Navigator.of(context).push<Listing>(
-            MaterialPageRoute<Listing>(
-              builder: (BuildContext context) =>
-                  SellerListingFormScreen(listing: listing),
-              fullscreenDialog: true,
-            ),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // One card to a row on a phone; two or more on a tablet.
+        final int columns = adaptiveColumnCount(
+          constraints.maxWidth - AppSpacing.screenGutter * 2,
+          minTileWidth: 340,
+          spacing: AppSpacing.sm,
+          maxColumns: 3,
+        );
+        final int rows = AdaptiveCardRow.rowCount(
+          state.listings.length,
+          columns,
+        );
+        return ListView.separated(
+          controller: scrollController,
+          // Always scrollable so pull-to-refresh works even on a list of two.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenGutter,
+            AppSpacing.sm,
+            AppSpacing.screenGutter,
+            96,
           ),
-          onDelete: () => onDelete(listing),
+          itemCount: rows + 1,
+          separatorBuilder: (BuildContext context, int index) =>
+              const SizedBox(height: AppSpacing.sm),
+          itemBuilder: (BuildContext context, int index) {
+            if (index == rows) {
+              return _ListFooter(state: state, onLoadMore: controller.loadMore);
+            }
+
+            return AdaptiveCardRow(
+              columns: columns,
+              spacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final Listing listing
+                    in state.listings.skip(index * columns).take(columns))
+                  _card(context, listing),
+              ],
+            );
+          },
         );
       },
+    );
+  }
+
+  Widget _card(BuildContext context, Listing listing) {
+    return SellerListingCard(
+      listing: listing,
+      busy: state.isActioning && state.actionListingId == listing.id,
+      onTap: () => onOpen(listing),
+      onSubmit: () => onSubmit(listing),
+      onMarkSold: () => onMarkSold(listing),
+      onDeactivate: () => onDeactivate(listing),
+      onReactivate: () => onReactivate(listing),
+      // The row's context, which is a descendant of the `Navigator`. A
+      // `StatelessWidget` has no `context` of its own to reach for, and
+      // holding the enclosing `State`'s would outlive the row.
+      onEdit: () => Navigator.of(context).push<Listing>(
+        MaterialPageRoute<Listing>(
+          builder: (BuildContext context) =>
+              SellerListingFormScreen(listing: listing),
+          fullscreenDialog: true,
+        ),
+      ),
+      onDelete: () => onDelete(listing),
     );
   }
 }
