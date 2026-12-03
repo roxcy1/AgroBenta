@@ -377,7 +377,7 @@ class _SummarySection extends StatelessWidget {
   }
 }
 
-/// Six facts in a bordered three-column grid: Age, Weight, Gender, Health,
+/// Six facts in a bordered three-column grid: Age, Weight, Sex, Health,
 /// Vaccination and Quantity. A missing fact shows a dash rather than hiding,
 /// so the grid keeps its shape.
 class _FactsGrid extends StatelessWidget {
@@ -391,7 +391,7 @@ class _FactsGrid extends StatelessWidget {
       // "Estimated Age" / "Measured Weight" when the seller said which.
       (listing.ageInformationLabel ?? 'Age', listing.ageLabel),
       (listing.weightInformationLabel ?? 'Weight', listing.weightLabel),
-      ('Gender', listing.genderLabel),
+      ('Sex', listing.genderLabel),
       ('Health', listing.healthStatus),
       ('Vaccination', listing.vaccination),
       (

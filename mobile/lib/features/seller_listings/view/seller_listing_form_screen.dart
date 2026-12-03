@@ -49,7 +49,7 @@ const Map<String, int> _fieldStep = <String, int>{
   'total_quantity': 1,
   'asking_price': 1,
   'location': 1,
-  'gender': 1,
+  'gender': 0,
   'health_status': 1,
   'vaccination': 1,
   'short_description': 1,
@@ -689,7 +689,8 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
     if (_gender == null) {
       return 'Select the animal sex before requesting a price.';
     }
-    if (_ageValue.text.trim().isEmpty || _ageUnit == null) {
+    if (_ageValue.text.trim().isEmpty ||
+        !const <String>{'day', 'month', 'year'}.contains(_ageUnit)) {
       return 'Add the animal age and unit before requesting a price.';
     }
     if ((int.tryParse(_ageValue.text.trim()) ?? 0) <= 0) {
@@ -703,7 +704,8 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
     if (ageUnitError != null) {
       return ageUnitError;
     }
-    if (_weightValue.text.trim().isEmpty || _weightUnit == null) {
+    if (_weightValue.text.trim().isEmpty ||
+        !const <String>{'kg', 'lb'}.contains(_weightUnit)) {
       return 'Add the animal weight and unit before requesting a price.';
     }
     if ((double.tryParse(_weightValue.text.trim()) ?? 0) <= 0) {
@@ -814,7 +816,7 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
   void _onSuggestionInputChanged() {
     _suggestionInputRevision++;
     _controller.clearPriceSuggestion();
-    if (_suggestionInputMessage != null && mounted) {
+    if (mounted) {
       setState(() => _suggestionInputMessage = null);
     }
   }
@@ -825,7 +827,7 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
   /// discard a valid per-head estimate. Only the local pre-check message is
   /// stale.
   void _onSuggestionDraftInputChanged() {
-    if (_suggestionInputMessage != null && mounted) {
+    if (mounted) {
       setState(() => _suggestionInputMessage = null);
     }
   }
@@ -1224,6 +1226,23 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
               },
             ),
             const SizedBox(height: AppSpacing.md),
+            _Dropdown<String>(
+              label: 'Sex',
+              value: _gender,
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(value: 'male', child: Text('Male')),
+                DropdownMenuItem<String>(
+                  value: 'female',
+                  child: Text('Female'),
+                ),
+              ],
+              onChanged: (String? value) {
+                setState(() => _gender = value);
+                _onSuggestionInputChanged();
+              },
+              serverErrors: state.validationErrors['gender'],
+            ),
+            const SizedBox(height: AppSpacing.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1427,7 +1446,7 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SectionCard(
-          title: 'Availability and price',
+          title: 'Pricing',
           children: <Widget>[
             _TextField(
               controller: _quantity,
@@ -1494,7 +1513,9 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 key: const ValueKey<String>('ai-suggest-price'),
-                onPressed: busy ? null : _suggestPrice,
+                onPressed: busy || _suggestionInputError() != null
+                    ? null
+                    : _suggestPrice,
                 icon: state.action == SellerListingAction.suggestingPrice
                     ? const SizedBox.square(
                         dimension: 16,
@@ -1510,6 +1531,16 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
                 'you still choose the final asking price.',
                 style: Theme.of(context).textTheme.labelSmall,
               ),
+              if (_suggestionInputError()
+                  case final String inputError) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                NoticeBanner(
+                  accent: AppColors.warning,
+                  icon: Icons.info_outline,
+                  message: inputError,
+                  backgroundColor: AppColors.warningSurface,
+                ),
+              ],
               if (_suggestionInputMessage != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 NoticeBanner(
@@ -1539,6 +1570,12 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
               ],
             ],
             const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: 'Livestock Location',
+          children: <Widget>[
             TrinidadLocationSelector(
               value: _selectedLocation,
               legacyAddress: _legacyLocation,
@@ -1564,25 +1601,8 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
-          title: 'Details',
+          title: 'Health Information',
           children: <Widget>[
-            _Dropdown<String>(
-              label: 'Gender',
-              value: _gender,
-              items: const <DropdownMenuItem<String>>[
-                DropdownMenuItem<String>(value: 'male', child: Text('Male')),
-                DropdownMenuItem<String>(
-                  value: 'female',
-                  child: Text('Female'),
-                ),
-              ],
-              onChanged: (String? value) {
-                setState(() => _gender = value);
-                _onSuggestionInputChanged();
-              },
-              serverErrors: state.validationErrors['gender'],
-            ),
-            const SizedBox(height: AppSpacing.md),
             _TextField(
               controller: _healthStatus,
               label: 'Health status',
@@ -1599,6 +1619,12 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
               serverErrors: state.validationErrors['vaccination'],
             ),
             const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: 'Additional Information',
+          children: <Widget>[
             _TextField(
               controller: _shortDescription,
               label: 'Short description',
@@ -1652,7 +1678,8 @@ class _SellerListingFormScreenState extends State<SellerListingFormScreen> {
                     : 'Known Age',
                 value: '${_ageValue.text} ${_ageUnit!}',
               ),
-            if (_gender != null) _ReviewRow(label: 'Gender', value: _gender!),
+            if (_gender != null)
+              _ReviewRow(label: 'Sex', value: _humanizeLabel(_gender!)),
             if (_weightValue.text.isNotEmpty && _weightUnit != null)
               _ReviewRow(
                 label: _weightInformation == 'estimated'

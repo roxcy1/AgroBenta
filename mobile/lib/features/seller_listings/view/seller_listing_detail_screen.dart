@@ -514,7 +514,7 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
       if (filled(listing.shortDescription))
         DetailRow(label: 'Description', value: listing.shortDescription),
       if (filled(listing.genderLabel))
-        DetailRow(label: 'Gender', value: listing.genderLabel!),
+        DetailRow(label: 'Sex', value: listing.genderLabel!),
       if (filled(listing.vaccination))
         DetailRow(label: 'Vaccination', value: listing.vaccination!),
       if (filled(listing.additionalNotes))

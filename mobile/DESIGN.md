@@ -785,6 +785,23 @@ Weight
 - Required fields must be clearly identified.
 - Photo upload UI may be shown only when the implemented storage/upload capability is available.
 
+### Implemented wizard sequence
+
+Keep listing creation and editing in the existing three steps: **Information →
+Details → Review**. The Information step presents type of livestock, optional
+breed, sex, age and unit, age information, weight and unit, weight information,
+then photos. Details groups the existing controls into **Pricing** (quantity,
+asking price and AI suggestion), **Livestock Location**, **Health Information**,
+and **Additional Information**. Review includes the selected sex and the other
+entered listing values. Moving between steps must retain form values and the
+photo selection.
+
+The AI suggestion is optional decision support. Keep its action unavailable
+until the current AI inputs and draft requirements are valid, and explain which
+input needs attention. The draft must be saved before requesting a suggestion;
+asking price and location may remain unset for this request. Never replace the
+seller's asking price unless they explicitly choose **Use suggested price**.
+
 ---
 
 # 23. My Listings
