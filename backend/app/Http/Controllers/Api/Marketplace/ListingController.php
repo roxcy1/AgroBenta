@@ -61,6 +61,7 @@ class ListingController extends Controller
             minPrice: $minPrice === null ? null : (float) $minPrice,
             maxPrice: $maxPrice === null ? null : (float) $maxPrice,
             perPage: (int) $request->validated('per_page', 15),
+            excludeSellerId: (int) $request->user()->getAuthIdentifier(),
         );
 
         return response()->json([

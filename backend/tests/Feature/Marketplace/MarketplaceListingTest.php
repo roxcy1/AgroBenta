@@ -269,21 +269,120 @@ class MarketplaceListingTest extends TestCase
     public function an_approved_seller_is_just_a_buyer_in_the_marketplace(): void
     {
         $this->createListing($this->seller);
+        $others = $this->createListing($this->otherSeller, ['livestock_type' => 'goat']);
 
-        // Seller capability gates selling actions, not browsing. A buyer and an
-        // approved seller see exactly the same active inventory.
+        // Seller capability gates selling actions, not browsing. An approved
+        // seller sees every other seller's active inventory, exactly as a buyer
+        // does; only their own listings are left out of discovery.
         $buyer = $this->browse();
 
         $seller = $this->forgetResolvedGuards()
             ->browse(token: $this->mobileToken($this->seller));
 
-        $buyer->assertOk();
-        $seller->assertOk();
+        $buyer->assertOk()->assertJsonPath('data.pagination.total', 2);
+        $seller->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.listings.0.id', $others->id);
+    }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Own listings are never discovered
+    |--------------------------------------------------------------------------
+    */
+
+    #[Test]
+    public function a_user_never_discovers_their_own_active_listings(): void
+    {
+        $own = $this->createListing($this->seller);
+        $others = $this->createListing($this->otherSeller);
+
+        $ids = $this->browse(token: $this->mobileToken($this->seller))
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->json('data.listings.*.id');
+
+        $this->assertSame([$others->id], $ids);
+        $this->assertNotContains($own->id, $ids);
+    }
+
+    #[Test]
+    public function each_account_sees_the_other_accounts_listings(): void
+    {
+        $sellers = $this->createListing($this->seller);
+        $others = $this->createListing($this->otherSeller);
+
+        $this->browse(token: $this->mobileToken($this->seller))
+            ->assertJsonPath('data.listings.*.id', [$others->id]);
+
+        $this->forgetResolvedGuards()
+            ->browse(token: $this->mobileToken($this->otherSeller))
+            ->assertJsonPath('data.listings.*.id', [$sellers->id]);
+    }
+
+    #[Test]
+    public function pagination_counts_and_pages_exclude_own_listings(): void
+    {
+        // Interleaved so an owned row sits between every pair of visible ones.
+        $others = collect();
+        foreach (range(1, 3) as $i) {
+            $this->createListing($this->seller);
+            $others->push($this->createListing($this->otherSeller));
+        }
+        $token = $this->mobileToken($this->seller);
+
+        $first = $this->browse(['per_page' => 2], $token)
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 3)
+            ->assertJsonPath('data.pagination.last_page', 2);
+
+        $second = $this->browse(['per_page' => 2, 'page' => 2], $token)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.listings');
+
+        // Newest first (`created_at DESC, id DESC`), across both pages, with
+        // only the other seller's rows.
         $this->assertSame(
-            $buyer->json('data.pagination.total'),
-            $seller->json('data.pagination.total'),
+            $others->pluck('id')->sortDesc()->values()->all(),
+            array_merge($first->json('data.listings.*.id'), $second->json('data.listings.*.id')),
         );
+    }
+
+    #[Test]
+    public function search_and_filters_keep_own_listings_excluded(): void
+    {
+        $this->createListing($this->seller, ['livestock_type' => 'goat', 'breed' => 'Boer']);
+        $others = $this->createListing($this->otherSeller, ['livestock_type' => 'goat', 'breed' => 'Boer']);
+        $token = $this->mobileToken($this->seller);
+
+        $this->browse(['search' => 'Boer'], $token)
+            ->assertJsonPath('data.listings.*.id', [$others->id]);
+
+        $this->browse(['livestock_type' => 'goat', 'breed' => 'Boer', 'max_price' => 60000], $token)
+            ->assertJsonPath('data.listings.*.id', [$others->id]);
+    }
+
+    #[Test]
+    public function the_owner_can_still_open_their_own_active_listing_by_id(): void
+    {
+        $own = $this->createListing($this->seller);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->mobileToken($this->seller))
+            ->getJson("/api/listings/{$own->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $own->id);
+    }
+
+    #[Test]
+    public function the_owners_public_seller_profile_still_lists_their_listings(): void
+    {
+        $own = $this->createListing($this->seller);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->mobileToken($this->seller))
+            ->getJson("/api/marketplace/sellers/{$this->seller->id}/listings")
+            ->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.listings.0.id', $own->id);
     }
 
     /**

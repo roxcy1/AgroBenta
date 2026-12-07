@@ -43,8 +43,15 @@ class MarketplaceListingRepository
         ?float $minPrice = null,
         ?float $maxPrice = null,
         int $perPage = 15,
+        ?int $excludeSellerId = null,
     ): LengthAwarePaginator {
         $query = $this->activeQuery();
+
+        // A user never discovers their own listings while browsing. Applied in
+        // SQL before pagination so totals and pages describe the same rows.
+        if ($excludeSellerId !== null) {
+            $query->where('seller_id', '!=', $excludeSellerId);
+        }
 
         $this->applySearch($query, $search);
         $this->applyFilters(
