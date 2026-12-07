@@ -103,7 +103,24 @@ void main() {
               ],
             });
           case '/listings':
-            return marketplaceListResponse(listings: const [], total: 0);
+            // The server excludes the caller's own listings, so each account
+            // sees the other's. A cached page must never cross the boundary.
+            return marketplaceListResponse(
+              listings: <Map<String, dynamic>>[
+                isUserA
+                    ? listingJson(
+                        id: 801,
+                        breed: 'Brahman',
+                        seller: sellerJson(id: 8, name: 'Ben Cruz'),
+                      )
+                    : listingJson(
+                        id: 701,
+                        breed: 'Boer',
+                        livestockType: 'goat',
+                        seller: sellerJson(id: 7, name: 'Ana Reyes'),
+                      ),
+              ],
+            );
           case '/marketplace/popular-livestock':
             return popularLivestockResponse();
           case '/transactions':
@@ -138,6 +155,8 @@ void main() {
         ),
         isTrue,
       );
+      expect(find.text('Brahman'), findsWidgets);
+      expect(find.text('Boer'), findsNothing);
 
       await _openProfile(tester);
       expect(find.text('Ana Reyes'), findsOneWidget);
@@ -178,6 +197,17 @@ void main() {
       await _settle(tester);
 
       await _tapDestination(tester, 'Browse');
+      await _settle(tester);
+      // B's marketplace is B's own request, not A's cached page.
+      expect(find.text('Boer'), findsWidgets);
+      expect(find.text('Brahman'), findsNothing);
+      expect(
+        recorded
+            .where((RecordedRequest request) => request.apiPath == '/listings')
+            .last
+            .authorization,
+        'Bearer user-b-token',
+      );
       await _tapDestination(tester, 'Messages');
       await _settle(tester);
       expect(find.text('User B contact'), findsOneWidget);
@@ -203,6 +233,10 @@ void main() {
       await _settle(tester);
       expect(find.text('User A contact'), findsOneWidget);
       expect(find.text('User B contact'), findsNothing);
+      await _tapDestination(tester, 'Browse');
+      await _settle(tester);
+      expect(find.text('Brahman'), findsWidgets);
+      expect(find.text('Boer'), findsNothing);
     },
   );
 }

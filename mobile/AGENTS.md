@@ -638,14 +638,20 @@ buyer marketplace behind the same `auth:sanctum` + `ability:mobile` guard:
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/listings` | One page of `active` listings, with search, filters and pagination. |
+| `GET /api/listings` | One page of `active` listings, excluding the caller's own, with search, filters and pagination. |
 | `GET /api/listings/{listing}` | One listing's detail. Answers `404` for anything not visible to the caller. |
 
 Both accept only the query keys `search`, `livestock_type`, `breed`, `gender`,
 `min_age`, `max_age`, `min_weight`, `max_weight`, `location`, `min_price`,
 `max_price`, `page` and `per_page`; `per_page` is capped at 50. `status` and
 `seller_id` are **prohibited** (`422`), not silently dropped. The list is
-`active`-only and ordered `created_at DESC, id DESC`. A non-active listing, one
+`active`-only and ordered `created_at DESC, id DESC`. It never contains the
+caller's own listings: the server excludes them in SQL before paginating, so
+Buyer Home and Browse need no client-side filter and `pagination.total` already
+leaves them out. Seller Mode manages them through `/seller/listings`; the owner
+can still open one by id, and the public seller profile still lists them. The
+marketplace controller is rebuilt when the signed-in account changes, so one
+account's cached page never shows for another. A non-active listing, one
 owned by another seller, and one that never existed are all `404` by design, so
 listing existence is not disclosed — the app renders a single "no longer
 available" state for all three. `GET /admin/listings` is **not** used by the

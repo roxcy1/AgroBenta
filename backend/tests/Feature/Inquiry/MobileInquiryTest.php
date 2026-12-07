@@ -868,13 +868,16 @@ class MobileInquiryTest extends TestCase
         // Covered by SellerInquiryResource; this test keeps the mobile
         // projection contract visible here alongside the buyer flow.
         $listing = $this->createListing($this->seller);
+        // Relative, so the date never falls into the past and trips validation.
+        $this->freezeTime();
+        $scheduled = now()->addWeek()->toDateString();
 
         $this->postInquiry($this->validInquiryBody($listing, [
             'collection_date_option' => 'specific_date',
-            'preferred_schedule' => '2026-12-01',
+            'preferred_schedule' => $scheduled,
         ]))->assertStatus(201);
 
         $this->assertSame('specific_date', Inquiry::query()->sole()->collection_date_option);
-        $this->assertSame('2026-12-01', Inquiry::query()->sole()->preferred_schedule->toDateString());
+        $this->assertSame($scheduled, Inquiry::query()->sole()->preferred_schedule->toDateString());
     }
 }

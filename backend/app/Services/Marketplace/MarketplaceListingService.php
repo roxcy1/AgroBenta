@@ -24,7 +24,8 @@ class MarketplaceListingService
     }
 
     /**
-     * Browse the marketplace. Always active listings only.
+     * Browse the marketplace. Always active listings only, never the viewer's
+     * own when [$excludeSellerId] is given.
      */
     public function browseMarketplace(
         ?string $search = null,
@@ -39,6 +40,7 @@ class MarketplaceListingService
         ?float $minPrice = null,
         ?float $maxPrice = null,
         int $perPage = 15,
+        ?int $excludeSellerId = null,
     ): LengthAwarePaginator {
         return $this->listings->paginateActive(
             search: $search,
@@ -53,6 +55,7 @@ class MarketplaceListingService
             minPrice: $minPrice,
             maxPrice: $maxPrice,
             perPage: $perPage,
+            excludeSellerId: $excludeSellerId,
         );
     }
 
