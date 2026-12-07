@@ -183,6 +183,14 @@ class ChatController extends ChangeNotifier {
         event.data['sender_id'] == counterpartId) {
       _backgroundRefresh.request();
     }
+    // An offer from the counterpart while this thread is on screen is read,
+    // like an incoming message, so it does not leave a Messages badge behind.
+    if (event.name == 'offer.created' &&
+        event.data['seller_id'] == counterpartId &&
+        !_disposed &&
+        (isVisible?.call() ?? true)) {
+      unawaited(markRead());
+    }
   }
 
   /// A reconnect may have missed messages while the socket was down.

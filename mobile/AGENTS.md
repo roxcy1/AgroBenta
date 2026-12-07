@@ -870,7 +870,7 @@ exposes the caller's own conversations and messages behind the same
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/conversations` | The caller's conversation list. A conversation is derived from message pairs — there is no `conversations` table and no conversation id. |
-| `POST /api/conversations/{userId}/read` | Marks the caller's unread messages in the thread with `userId` (optional `listing_id`) and returns `{updated}`. |
+| `POST /api/conversations/{userId}/read` | Marks the caller's unread messages in the thread with `userId` (optional `listing_id`), and the offers `userId` sent the caller, as read; returns `{updated}` (messages only). |
 | `GET /api/conversations/{userId}/messages` | One paginated `messages` page for the thread with `userId` (`?listing_id`, `?page`, `?per_page`). |
 | `POST /api/messages` | Sends one message. The sender is the authenticated user; `sender_id` is never sent. |
 | `PATCH /api/messages/{id}/read` | Marks one message read. |
@@ -916,7 +916,13 @@ server-computed set of sides the caller acts on with that counterpart
 Mode seller-side threads, a pair traded both ways appears in both, and a thread
 whose role cannot be determined is shown in both rather than hidden. The
 unread badge counts unread **messages** (never the caller's own) for the active
-mode. `latest_offer` and `eligible_inquiry` exist so the preview and the
+mode, plus each **offer the caller received as buyer** and has not yet read.
+Offers are not messages, so the server keeps `offers.buyer_read_at` and folds
+them into the thread's `unread_count`; the seller who sent the offer is never
+counted. Opening the thread (`POST /conversations/{id}/read`) marks them read
+without changing the offer's status, and an open chat marks an incoming
+`offer.created` read the same way it does an incoming message. Accepting,
+declining or withdrawing adds no unread item. `latest_offer` and `eligible_inquiry` exist so the preview and the
 in-chat offer action never guess: `eligible_inquiry` is the seller's own newest
 **open** inquiry from that buyer with no pending or accepted offer, carries the
 buyer's original preferences (payment, collection, preferred date, asking price,
