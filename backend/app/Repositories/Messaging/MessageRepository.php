@@ -241,7 +241,7 @@ class MessageRepository
      * conversation: `last_message` is a short placeholder naming the latest
      * activity from the caller's side ("Inquiry sent" / "Inquiry received",
      * "Offer sent" / "Offer received", "Transaction started"),
-     * `last_message_at` its time, and nothing is unread. Opening it
+     * `last_message_at` its time, and only received offers can be unread. Opening it
      * loads the (empty) thread and the first message sent starts the real
      * conversation, so nothing is written here.
      *
@@ -296,7 +296,7 @@ class MessageRepository
                     'listing_price' => $previewListing?->asking_price,
                     'last_message' => $facts['activity_label'],
                     'last_message_at' => $facts['activity_at'],
-                    'unread_count' => 0,
+                    'unread_count' => $facts['unread_offers'],
                     'has_inquiry' => $facts['has_inquiry'],
                     'has_transaction' => $facts['has_transaction'],
                     'roles' => $this->normaliseRoles($facts['roles']),
@@ -331,10 +331,24 @@ class MessageRepository
      * Marks every unread message from a counterpart as read, optionally
      * narrowed to one listing.
      *
-     * @return int The number of rows updated.
+     * Offers the counterpart sent to the caller are marked read with the same
+     * scope, so opening the thread clears them from the badge. Only the read
+     * marker changes; an offer's status is never touched here.
+     *
+     * @return int The number of messages updated.
      */
     public function markThreadRead(int $userId, int $counterpartId, ?int $listingId = null): int
     {
+        Offer::query()
+            ->where('buyer_id', $userId)
+            ->where('seller_id', $counterpartId)
+            ->whereNull('buyer_read_at')
+            ->when(
+                $listingId !== null,
+                fn ($q) => $q->where('listing_id', $listingId),
+            )
+            ->update(['buyer_read_at' => now()]);
+
         return Message::query()
             ->where('receiver_id', $userId)
             ->where('sender_id', $counterpartId)
@@ -539,6 +553,12 @@ class MessageRepository
                 $offer->listing,
             );
 
+            // A received offer is unread for the buyer until they open the
+            // thread. Never counted for the seller who sent it.
+            if ($isBuyer && $offer->buyer_read_at === null) {
+                $facts[$counterpartId]['unread_offers']++;
+            }
+
             // Newest first, so the first one seen is the latest; the first
             // pending one is the most relevant preview when several exist.
             $facts[$counterpartId]['latest_offer'] ??= $offer;
@@ -554,7 +574,7 @@ class MessageRepository
     }
 
     /**
-     * @return array{has_inquiry: bool, has_transaction: bool, roles: list<string>, latest_offer: ?Offer, pending_offer: ?Offer, eligible_inquiry: ?Inquiry, open_inquiry: ?Inquiry, activity_at: mixed, activity_label: ?string, activity_listing: ?Listing}
+     * @return array{has_inquiry: bool, has_transaction: bool, roles: list<string>, latest_offer: ?Offer, pending_offer: ?Offer, eligible_inquiry: ?Inquiry, open_inquiry: ?Inquiry, unread_offers: int, activity_at: mixed, activity_label: ?string, activity_listing: ?Listing}
      */
     private function emptyPairFacts(): array
     {
@@ -566,6 +586,8 @@ class MessageRepository
             'pending_offer' => null,
             'eligible_inquiry' => null,
             'open_inquiry' => null,
+            // Offers received by the caller (as buyer) that they have not read.
+            'unread_offers' => 0,
             // The newest inquiry/offer/transaction, for a counterpart that
             // has no message yet (see conversationsWithoutMessages()).
             'activity_at' => null,
@@ -667,7 +689,7 @@ class MessageRepository
             'listing_price' => $previewListing?->asking_price,
             'last_message' => $latest->body,
             'last_message_at' => $latest->created_at,
-            'unread_count' => $unread,
+            'unread_count' => $unread + $facts['unread_offers'],
             'has_inquiry' => $facts['has_inquiry'],
             'has_transaction' => $facts['has_transaction'],
             'roles' => $this->normaliseRoles($roles),

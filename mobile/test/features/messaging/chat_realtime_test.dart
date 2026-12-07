@@ -4,6 +4,7 @@ import 'package:agrobenta_mobile/core/realtime/realtime_event.dart';
 import 'package:agrobenta_mobile/features/messaging/state/chat_controller.dart';
 import 'package:agrobenta_mobile/features/offers/state/chat_offers_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../../support/auth_fakes.dart';
 import '../../support/messaging_fakes.dart';
@@ -16,6 +17,11 @@ import '../../support/offer_fakes.dart';
 /// against the payloads the backend actually broadcasts.
 void main() {
   group('ChatController real-time refresh', () {
+    Future<http.Response> respond(RecordedRequest request) async =>
+        request.apiPath == '/conversations/3/read'
+            ? threadReadResponse()
+            : messageThreadResponse();
+
     late FakeTokenStore tokenStore;
     late List<RecordedRequest> recorded;
     late StreamController<RealtimeEvent> events;
@@ -28,7 +34,7 @@ void main() {
       controller = ChatController(
         buildMessagingRepository(
           tokenStore,
-          (RecordedRequest request) async => messageThreadResponse(),
+          respond,
           recorded: recorded,
         ),
         counterpartId: 3,
@@ -97,6 +103,61 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(threadRequests(), 1);
+    });
+
+    int readRequests() => recorded
+        .where((RecordedRequest r) => r.apiPath == '/conversations/3/read')
+        .length;
+
+    test('an offer from the counterpart marks the open thread read', () async {
+      await controller!.load();
+
+      events.add(const RealtimeEvent(
+        name: 'offer.created',
+        data: <String, dynamic>{'buyer_id': 7, 'seller_id': 3},
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(readRequests(), 1);
+      // Reading the offer does not re-fetch the message thread.
+      expect(threadRequests(), 1);
+    });
+
+    test('an offer from another seller does not mark this thread read',
+        () async {
+      await controller!.load();
+
+      events.add(const RealtimeEvent(
+        name: 'offer.created',
+        data: <String, dynamic>{'buyer_id': 7, 'seller_id': 99},
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(readRequests(), 0);
+    });
+
+    test('an offer is not marked read while the thread is not visible',
+        () async {
+      controller!.dispose();
+      controller = ChatController(
+        buildMessagingRepository(tokenStore, respond, recorded: recorded),
+        counterpartId: 3,
+        currentUserId: 7,
+        realtimeEvents: events.stream,
+        isVisible: () => false,
+      );
+      await controller!.load();
+
+      events.add(const RealtimeEvent(
+        name: 'offer.created',
+        data: <String, dynamic>{'buyer_id': 7, 'seller_id': 3},
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(readRequests(), 0);
     });
   });
 

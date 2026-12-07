@@ -90,6 +90,10 @@ void main() {
                     id: isUserA ? 17 : 18,
                     name: isUserA ? 'User A contact' : 'User B contact',
                   ),
+                  // A has one unread received offer on the buyer side; B has
+                  // nothing unread. A's count must never show for B.
+                  unreadCount: isUserA ? 1 : 0,
+                  roles: const <String>['buyer'],
                 ),
               ],
             );
@@ -190,11 +194,15 @@ void main() {
           conversations: <Map<String, dynamic>>[
             conversationJson(
               counterpart: chatUserJson(id: 17, name: 'User A contact'),
+              unreadCount: 1,
+              roles: const <String>['buyer'],
             ),
           ],
         ),
       );
       await _settle(tester);
+      // A's late inbox, with its unread offer, does not badge B's Messages tab.
+      expect(_messagesBadge('1'), findsNothing);
 
       await _tapDestination(tester, 'Browse');
       await _settle(tester);
@@ -233,6 +241,8 @@ void main() {
       await _settle(tester);
       expect(find.text('User A contact'), findsOneWidget);
       expect(find.text('User B contact'), findsNothing);
+      // A's unread received offer badges A's Buyer Mode Messages tab.
+      expect(_messagesBadge('1'), findsOneWidget);
       await _tapDestination(tester, 'Browse');
       await _settle(tester);
       expect(find.text('Brahman'), findsWidgets);
@@ -273,6 +283,12 @@ Finder _destination(String label) => find.descendant(
     (Widget widget) => widget is NavigationBar || widget is NavigationRail,
   ),
   matching: find.text(label),
+);
+
+/// The unread count shown as a badge on a shell destination.
+Finder _messagesBadge(String count) => find.descendant(
+  of: find.byType(Badge),
+  matching: find.text(count),
 );
 
 Future<void> _tapDestination(WidgetTester tester, String label) async {

@@ -31,6 +31,7 @@ class Offer extends Model
             'collection_method' => InquiryCollectionMethod::class,
             'status' => OfferStatus::class,
             'responded_at' => 'datetime',
+            'buyer_read_at' => 'datetime',
         ];
     }
 
