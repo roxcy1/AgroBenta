@@ -93,6 +93,7 @@ class SellerListingState {
     this.actionListingId,
     this.actionMessage,
     this.actionErrorMessage,
+    this.actionFeedbackListingId,
     this.conflictMessage,
     this.validationErrors = const <String, List<String>>{},
     this.photos = const <ListingPhotoItem>[],
@@ -157,6 +158,13 @@ class SellerListingState {
 
   /// A displayable failure for a management action.
   final String? actionErrorMessage;
+
+  /// Listing whose most recent action feedback is being displayed.
+  ///
+  /// Async action responses can arrive after the seller has opened another
+  /// listing. Detail screens use this id to avoid attributing that response to
+  /// the listing currently on screen.
+  final int? actionFeedbackListingId;
 
   /// Set when an action was refused with a `409`.
   ///
@@ -278,6 +286,7 @@ class SellerListingState {
     List<ListingPhotoItem>? photos,
     String? actionMessage,
     String? actionErrorMessage,
+    int? actionFeedbackListingId,
     String? conflictMessage,
     Map<String, List<String>>? validationErrors,
     PriceSuggestionResult? priceSuggestion,
@@ -286,6 +295,7 @@ class SellerListingState {
     bool clearRefreshError = false,
     bool clearActionMessage = false,
     bool clearActionError = false,
+    bool clearActionFeedbackListingId = false,
     bool clearConflict = false,
     bool clearListings = false,
     bool clearPriceSuggestion = false,
@@ -316,6 +326,9 @@ class SellerListingState {
       actionErrorMessage: clearActionError
           ? null
           : (actionErrorMessage ?? this.actionErrorMessage),
+      actionFeedbackListingId: clearActionFeedbackListingId
+          ? null
+          : (actionFeedbackListingId ?? this.actionFeedbackListingId),
       conflictMessage: clearConflict
           ? null
           : (conflictMessage ?? this.conflictMessage),
