@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -474,6 +475,136 @@ void main() {
       findsNothing,
     );
     expect(find.widgetWithText(FilledButton, 'Mark as sold'), findsNothing);
+  });
+
+  testWidgets(
+    'current listing action error survives refresh and clears when reopened',
+    (WidgetTester tester) async {
+      final Listing inactive = fixtureListing(id: 4, status: 'inactive');
+      final List<RecordedRequest> recorded = <RecordedRequest>[];
+      final SellerListingRepository repository = buildSellerListingRepository(
+        FakeTokenStore('1|test-mobile-token'),
+        (RecordedRequest request) async {
+          if (request.method == 'DELETE') {
+            return http.Response(
+              jsonEncode(<String, dynamic>{'message': 'Database unavailable.'}),
+              500,
+              headers: <String, String>{'content-type': 'application/json'},
+            );
+          }
+          return sellerListingListResponse(
+            listings: <Map<String, dynamic>>[
+              listingJson(id: 4, status: 'inactive')
+                ..['seller_can_reactivate'] = true
+                ..['seller_can_delete'] = true,
+            ],
+          );
+        },
+        recorded: recorded,
+      );
+      final SellerListingController controller = SellerListingController(
+        repository,
+      );
+      addTearDown(controller.dispose);
+
+      Widget detail({Key? key}) => SellerListingScope(
+        repository: repository,
+        controller: controller,
+        child: MaterialApp(
+          theme: ThemeData.light(),
+          home: SellerListingDetailScreen(listing: inactive, key: key),
+        ),
+      );
+
+      await tester.pumpWidget(detail());
+      for (int frame = 0; frame < 8; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await controller.delete(inactive.id);
+      await tester.pump();
+      expect(find.text('Something went wrong on the server.'), findsOneWidget);
+      expect(controller.state.actionFeedbackListingId, inactive.id);
+
+      await controller.refresh();
+      await tester.pump();
+      expect(find.text('Something went wrong on the server.'), findsOneWidget);
+      expect(controller.state.actionErrorMessage, isNotNull);
+
+      await tester.pumpWidget(detail(key: UniqueKey()));
+      for (int frame = 0; frame < 8; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(controller.state.actionErrorMessage, isNull);
+      expect(controller.state.actionFeedbackListingId, isNull);
+      expect(find.text('Something went wrong on the server.'), findsNothing);
+      expect(
+        recorded.map((RecordedRequest request) => request.method),
+        <String>['GET', 'DELETE', 'GET', 'GET'],
+      );
+    },
+  );
+
+  testWidgets('a delayed error is not attributed to a different listing', (
+    WidgetTester tester,
+  ) async {
+    final Listing original = fixtureListing(id: 4, status: 'inactive');
+    final Listing current = fixtureListing(id: 5, status: 'inactive');
+    final Completer<http.Response> deleteResponse = Completer<http.Response>();
+    final SellerListingRepository repository = buildSellerListingRepository(
+      FakeTokenStore('1|test-mobile-token'),
+      (RecordedRequest request) async {
+        if (request.method == 'DELETE') return deleteResponse.future;
+        return sellerListingListResponse(
+          listings: <Map<String, dynamic>>[
+            listingJson(id: 4, status: 'inactive')
+              ..['seller_can_delete'] = true,
+            listingJson(id: 5, status: 'inactive')
+              ..['seller_can_delete'] = true,
+          ],
+        );
+      },
+    );
+    final SellerListingController controller = SellerListingController(
+      repository,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.loadInitial();
+    final Future<bool> pendingDelete = controller.delete(original.id);
+
+    await tester.pumpWidget(
+      SellerListingScope(
+        repository: repository,
+        controller: controller,
+        child: MaterialApp(
+          theme: ThemeData.light(),
+          home: SellerListingDetailScreen(
+            listing: current,
+            key: ValueKey<int>(current.id),
+          ),
+        ),
+      ),
+    );
+    for (int frame = 0; frame < 8; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    deleteResponse.complete(
+      http.Response(
+        jsonEncode(<String, dynamic>{'message': 'Database unavailable.'}),
+        500,
+        headers: <String, String>{'content-type': 'application/json'},
+      ),
+    );
+    expect(await pendingDelete, isFalse);
+    await tester.pump();
+
+    expect(controller.state.actionErrorMessage, isNotNull);
+    expect(controller.state.actionFeedbackListingId, original.id);
+    expect(find.text('Something went wrong on the server.'), findsNothing);
+    expect(find.text(current.title), findsAtLeastNWidgets(1));
   });
 
   for (final String status in <String>['pending', 'sold']) {

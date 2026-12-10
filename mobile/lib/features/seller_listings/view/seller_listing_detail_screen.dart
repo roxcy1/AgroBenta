@@ -62,6 +62,7 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
     // post-frame callback exists to avoid.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _controller.clearActionFeedback();
         _controller.loadInitial();
       }
     });
@@ -84,7 +85,10 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
   /// first server message hides the rest. The field messages are the ones the
   /// seller can act on, so they take precedence over the generic envelope
   /// message.
-  String? _actionError(SellerListingState state) {
+  String? _actionError(SellerListingState state, int listingId) {
+    if (state.actionFeedbackListingId != listingId) {
+      return null;
+    }
     final List<String> fields = state.validationErrors.values
         .expand((List<String> messages) => messages)
         .where((String message) => message.trim().isNotEmpty)
@@ -295,6 +299,8 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
             builder: (BuildContext context, Widget? child) {
               final Listing listing = _current();
               final SellerListingState state = _controller.state;
+              final bool feedbackBelongsToListing =
+                  state.actionFeedbackListingId == listing.id;
               final bool busy =
                   state.isActioning && state.actionListingId == listing.id;
               final bool inventoryKnown =
@@ -335,9 +341,13 @@ class _SellerListingDetailScreenState extends State<SellerListingDetailScreen> {
                   children: <Widget>[
                     _Summary(
                       listing: listing,
-                      message: state.actionMessage,
-                      conflict: state.conflictMessage,
-                      error: _actionError(state),
+                      message: feedbackBelongsToListing
+                          ? state.actionMessage
+                          : null,
+                      conflict: feedbackBelongsToListing
+                          ? state.conflictMessage
+                          : null,
+                      error: _actionError(state, listing.id),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _FactsGrid(listing: listing),

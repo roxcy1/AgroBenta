@@ -102,6 +102,24 @@ class SellerListingController extends ChangeNotifier {
   /// failure produces the full-screen error again.
   Future<void> retry() => _loadFirstPage();
 
+  /// Clears action feedback left by another seller-listing screen.
+  ///
+  /// The controller is shared by the list and detail screens, but an action
+  /// failure belongs to the screen where that action was attempted. A detail
+  /// route must not present an older failure as though opening this listing
+  /// caused it.
+  void clearActionFeedback() {
+    _set(
+      _state.copyWith(
+        clearActionMessage: true,
+        clearActionError: true,
+        clearActionFeedbackListingId: true,
+        clearConflict: true,
+        validationErrors: const <String, List<String>>{},
+      ),
+    );
+  }
+
   /// Pull-to-refresh: re-queries page 1 **without** clearing the list.
   Future<void> refresh() async {
     if (_state.status == SellerListingStatus.loading ||
@@ -287,6 +305,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -333,6 +352,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -461,6 +481,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -504,6 +525,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -537,6 +559,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -568,6 +591,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return null;
@@ -621,6 +645,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: true,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       return false;
@@ -719,6 +744,7 @@ class SellerListingController extends ChangeNotifier {
         _state.copyWith(
           photos: photos,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: listingId,
         ),
       );
     }
@@ -825,6 +851,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           actionListingId: listingId,
           actionErrorMessage: 'Something went wrong. Please try again.',
+          actionFeedbackListingId: listingId,
         ),
       );
       return false;
@@ -872,6 +899,7 @@ class SellerListingController extends ChangeNotifier {
     _set(
       _state.copyWith(
         clearActionError: true,
+        clearActionFeedbackListingId: true,
         clearConflict: true,
         clearActionMessage: true,
         validationErrors: const <String, List<String>>{},
@@ -1094,6 +1122,7 @@ class SellerListingController extends ChangeNotifier {
         actionListingId: listingId,
         clearActionListingId: clearActionListingId || listingId == null,
         clearActionError: true,
+        clearActionFeedbackListingId: true,
         clearConflict: true,
         clearActionMessage: true,
         clearPriceSuggestion: true,
@@ -1148,6 +1177,7 @@ class SellerListingController extends ChangeNotifier {
         action: SellerListingAction.none,
         clearActionListingId: true,
         actionMessage: message,
+        actionFeedbackListingId: _state.actionListingId,
       ),
     );
   }
@@ -1169,6 +1199,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: !keepActionListingId,
           conflictMessage: error.message,
+          actionFeedbackListingId: _state.actionListingId,
         ),
       );
       if (reloadAfterConflict) {
@@ -1183,6 +1214,7 @@ class SellerListingController extends ChangeNotifier {
           action: SellerListingAction.none,
           clearActionListingId: !keepActionListingId,
           actionErrorMessage: error.message,
+          actionFeedbackListingId: _state.actionListingId,
           validationErrors: error.validationErrors,
         ),
       );
@@ -1194,6 +1226,7 @@ class SellerListingController extends ChangeNotifier {
         action: SellerListingAction.none,
         clearActionListingId: !keepActionListingId,
         actionErrorMessage: error.message,
+        actionFeedbackListingId: _state.actionListingId,
       ),
     );
   }
